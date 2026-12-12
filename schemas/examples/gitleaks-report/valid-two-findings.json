@@ -1,0 +1,25 @@
+[
+  {
+    "RuleID": "generic-api-key",
+    "Description": "Detected a Generic API Key, potentially exposing access to various services and sensitive operations.",
+    "StartLine": 7,
+    "EndLine": 7,
+    "StartColumn": 14,
+    "EndColumn": 56,
+    "Match": "JWT_SIGNING_SECRET = 'kawal-test-example-one'",
+    "Secret": "kawal-test-example-one",
+    "File": "/tmp/kawal-secrets-x/view/src/config.ts",
+    "SymlinkFile": "",
+    "Commit": "",
+    "Entropy": 3.5,
+    "Tags": [],
+    "Fingerprint": "/tmp/kawal-secrets-x/view/src/config.ts:generic-api-key:7"
+  },
+  {
+    "RuleID": "generic-api-key",
+    "File": "/tmp/kawal-secrets-x/view/infra/keys.tf",
+    "StartLine": 3,
+    "EndLine": 3,
+    "Secret": "kawal-test-example-value"
+  }
+]

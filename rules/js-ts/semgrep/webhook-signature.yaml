@@ -1,0 +1,25 @@
+rules:
+  - id: js-ts.webhook.signature-checked-only-if-present
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The signature is checked only when the request carries one. A caller who leaves the
+      signature header out skips the check and is trusted. Reject the request when the signature
+      is missing, then check it.
+    metadata:
+      title: Webhook signature checked only when present
+      cwe: [CWE-347]
+    patterns:
+      - pattern-either:
+          - pattern: |
+              if ($SIG && !$VERIFY(...)) { ... }
+          - pattern: |
+              if ($SIG && !$OBJ.$VERIFY(...)) { ... }
+          - pattern: |
+              if ($SIG && !$OBJ.$VERIFY(...)) $STMT
+      - metavariable-regex:
+          metavariable: $SIG
+          regex: (?i)sig|hmac|digest
+      - metavariable-regex:
+          metavariable: $VERIFY
+          regex: (?i)^(?:\w*verif\w*|\w*validate\w*|\w*check\w*|\w*compare\w*|\w*equal\w*)$

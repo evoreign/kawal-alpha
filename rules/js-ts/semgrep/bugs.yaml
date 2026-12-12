@@ -1,0 +1,137 @@
+rules:
+  # Bug patterns: code that is almost always a mistake, whatever the application does. They are
+  # reported as `bug` findings, advisory by default (they never block unless a team's gate says so).
+  # Each rule matches a shape that is wrong on its own, so no type information is needed.
+
+  - id: js-ts.bug.nan-comparison
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A comparison with NaN is always false (always true for the not-equal operators), because NaN
+      is not equal to anything, itself included. Use Number.isNaN(value) instead.
+    metadata:
+      title: Comparison with NaN
+      cwe: [CWE-697]
+      kind: bug
+    pattern-either:
+      - pattern: $X === NaN
+      - pattern: $X !== NaN
+      - pattern: $X == NaN
+      - pattern: $X != NaN
+      - pattern: NaN === $X
+      - pattern: NaN !== $X
+      - pattern: NaN == $X
+      - pattern: NaN != $X
+
+  - id: js-ts.bug.typeof-typo
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      typeof only ever gives one of "undefined", "object", "boolean", "number", "bigint", "string",
+      "symbol", or "function", so this comparison with another string is a typo and never matches
+      (or always differs).
+    metadata:
+      title: typeof compared with a string it never gives
+      cwe: [CWE-697]
+      kind: bug
+    patterns:
+      - pattern-either:
+          - pattern: typeof $X === "$S"
+          - pattern: typeof $X !== "$S"
+          - pattern: typeof $X == "$S"
+          - pattern: typeof $X != "$S"
+      - metavariable-regex:
+          metavariable: $S
+          regex: ^(?!(?:undefined|object|boolean|number|bigint|string|symbol|function)$)
+
+  - id: js-ts.bug.callback-without-return
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The function given to map, filter, some, every, or flatMap has a block body with no return,
+      so every element gives undefined: map builds an array of undefined, and filter, some, and
+      every treat each element as false. Return a value, or use forEach to run code for each element.
+    metadata:
+      title: Array callback with a block body and no return
+      cwe: [CWE-670]
+      kind: bug
+    patterns:
+      - pattern: $A.$M($F)
+      - metavariable-regex:
+          metavariable: $M
+          regex: ^(?:map|filter|some|every|flatMap)$
+      # Opengrep ignores the async keyword when it matches a function pattern, and treats a
+      # function's last expression as an implicit return, so both are told apart by the
+      # callback's text. An async callback returns a promise, as in
+      # Promise.all(items.map(async (item) => { await save(item); })), which is not this mistake;
+      # nor is one that returns or throws. (A return inside a nested function also counts, which
+      # can only hide a finding, never invent one.)
+      - metavariable-regex:
+          metavariable: $F
+          # Only a function with a block body: `(item) => item * 2` returns its value.
+          regex: '(?s)^(?!async[ (])(?!.*(?:return|throw)[^A-Za-z0-9_])(?:function|(?:[(][^)]*[)]|[A-Za-z_$][A-Za-z0-9_$]*)[[:space:]]*=>[[:space:]]*[{])'
+      - pattern-either:
+          - pattern: $A.$M(($...P) => { ... })
+          - pattern: $A.$M(function ($...P) { ... })
+  - id: js-ts.bug.async-foreach
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      forEach does not wait for an async callback: it starts every call and moves on, so code after
+      the loop runs before they finish, and a rejection is unhandled. Use for...of with await, or
+      await Promise.all(items.map(...)).
+    metadata:
+      title: forEach with an async callback
+      cwe: [CWE-670]
+      kind: bug
+    patterns:
+      - pattern: $A.forEach($F)
+      # Opengrep ignores the async keyword when it matches a function pattern, so the callback is
+      # checked by its text.
+      - metavariable-regex:
+          metavariable: $F
+          regex: ^async[ (]
+
+  - id: js-ts.bug.self-assignment
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A variable is assigned to itself, which does nothing. A different name or value was probably
+      meant (a typo in a parameter, or a missing this.).
+    metadata:
+      title: Variable assigned to itself
+      cwe: [CWE-1164]
+      kind: bug
+    patterns:
+      - pattern: $X = $X;
+      # `x ??= y` and `x ||= y` are not self-assignments, and `public Status = Status` in a class
+      # body (a field with a modifier) makes an outer value available as a member (Angular templates).
+      # Opengrep reads `x ??= y` as `x = x ?? y`, so the logical assignments are excluded by text.
+      - pattern-not-regex: '[?|&][?|&]='
+      # Opengrep also reports a declaration whose value is an arrow function with an assignment in
+      # it (`const f = () => (flag = true)`), though the two sides differ. Any match whose text holds
+      # an arrow is dropped; a real `x = x` has none.
+      - pattern-not-regex: '=>'
+      - pattern-not-regex: '(?:public|private|protected|readonly)[ 	]+\w+[ 	]*=[ 	]*\w+'
+
+  - id: js-ts.bug.duplicate-condition
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The same condition is tested again in the else-if right after it, so that branch can never
+      run. One of the two conditions is probably wrong.
+    metadata:
+      title: Condition repeated in the next else-if
+      cwe: [CWE-561]
+      kind: bug
+    patterns:
+      - pattern: |
+          if ($A) { ... } else if ($A) { ... }
+      # A condition with a call can change between the two tests (queue.pop()), so only plain
+      # conditions count.
+      - pattern-not: |
+          if ($F(...)) { ... } else if ($F(...)) { ... }
+      - pattern-not: |
+          if ($O.$F(...)) { ... } else if ($O.$F(...)) { ... }
+      - pattern-not: |
+          if (<... $F(...) ...>) { ... } else if (<... $F(...) ...>) { ... }

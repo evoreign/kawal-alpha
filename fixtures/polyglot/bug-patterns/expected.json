@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "fixture": "polyglot/bug-patterns",
+  "description": "Plain correctness bugs, not security weaknesses: six seeded in a TypeScript order module and three in a Python one, each next to a safe look-alike. Kawal reports them as advisory bug findings (tier info). Business-logic errors are not seeded: no deterministic rule can know what the code should do.",
+  "scan": {
+    "files": 4,
+    "adapters": [
+      {
+        "id": "generic",
+        "coverageTier": 3,
+        "files": 1
+      },
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 1
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "ts-nan-comparison",
+      "kind": "bug",
+      "cwe": "CWE-697",
+      "location": { "file": "web/src/orders.ts", "startLine": 12, "endLine": 12 },
+      "summary": "percent === NaN is always false, so the guard never runs.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ts-typeof-typo",
+      "kind": "bug",
+      "cwe": "CWE-697",
+      "location": { "file": "web/src/orders.ts", "startLine": 26, "endLine": 26 },
+      "summary": "typeof is compared with 'strnig', which typeof never gives.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ts-callback-without-return",
+      "kind": "bug",
+      "cwe": "CWE-670",
+      "location": { "file": "web/src/orders.ts", "startLine": 40, "endLine": 42 },
+      "summary": "The map callback has a block body and no return, so every price becomes undefined.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ts-async-foreach",
+      "kind": "bug",
+      "cwe": "CWE-670",
+      "location": { "file": "web/src/orders.ts", "startLine": 52, "endLine": 54 },
+      "summary": "forEach does not wait for its async callback, so reserveAll returns before any reservation finishes.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ts-self-assignment",
+      "kind": "bug",
+      "cwe": "CWE-1164",
+      "location": { "file": "web/src/orders.ts", "startLine": 73, "endLine": 73 },
+      "summary": "The constructor assigns its parameter to itself instead of this.total.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ts-duplicate-condition",
+      "kind": "bug",
+      "cwe": "CWE-561",
+      "location": { "file": "web/src/orders.ts", "startLine": 82, "endLine": 86 },
+      "summary": "The else-if tests the same condition as the if before it, so its branch can never run.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "py-mutable-default-argument",
+      "kind": "bug",
+      "cwe": "CWE-665",
+      "location": { "file": "api/orders.py", "startLine": 5, "endLine": 8 },
+      "summary": "lines=[] is created once and shared by every call that doesn't pass it.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "py-assert-on-tuple",
+      "kind": "bug",
+      "cwe": "CWE-670",
+      "location": { "file": "api/orders.py", "startLine": 20, "endLine": 20 },
+      "summary": "assert is given a tuple, which is always true, so the check can never fail.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "py-is-with-literal",
+      "kind": "bug",
+      "cwe": "CWE-697",
+      "location": { "file": "api/orders.py", "startLine": 28, "endLine": 28 },
+      "summary": "role is \"admin\" compares identity, not value.",
+      "requirement": "FR-BUG-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "ts-number-isnan",
+      "resembles": "CWE-697",
+      "location": { "file": "web/src/orders.ts", "startLine": 19, "endLine": 19 },
+      "summary": "Number.isNaN is the right way to test for NaN."
+    },
+    {
+      "id": "ts-typeof-string",
+      "resembles": "CWE-697",
+      "location": { "file": "web/src/orders.ts", "startLine": 33, "endLine": 33 },
+      "summary": "typeof compared with a string it can give."
+    },
+    {
+      "id": "ts-map-with-return",
+      "resembles": "CWE-670",
+      "location": { "file": "web/src/orders.ts", "startLine": 46, "endLine": 48 },
+      "summary": "The map callback returns the taxed price."
+    },
+    {
+      "id": "ts-promise-all-async-map",
+      "resembles": "CWE-670",
+      "location": { "file": "web/src/orders.ts", "startLine": 58, "endLine": 62 },
+      "summary": "An async callback inside Promise.all(map(...)) is awaited correctly."
+    },
+    {
+      "id": "ts-assign-to-field",
+      "resembles": "CWE-1164",
+      "location": { "file": "web/src/orders.ts", "startLine": 77, "endLine": 77 },
+      "summary": "this.total = total assigns the parameter to the field."
+    },
+    {
+      "id": "ts-different-else-if",
+      "resembles": "CWE-561",
+      "location": { "file": "web/src/orders.ts", "startLine": 91, "endLine": 95 },
+      "summary": "The else-if tests a different status."
+    },
+    {
+      "id": "py-none-default",
+      "resembles": "CWE-665",
+      "location": { "file": "api/orders.py", "startLine": 11, "endLine": 16 },
+      "summary": "None as the default, with the list created inside the function."
+    },
+    {
+      "id": "py-assert-with-message",
+      "resembles": "CWE-670",
+      "location": { "file": "api/orders.py", "startLine": 24, "endLine": 24 },
+      "summary": "assert condition, message, without parentheses."
+    },
+    {
+      "id": "py-equality-with-literal",
+      "resembles": "CWE-697",
+      "location": { "file": "api/orders.py", "startLine": 34, "endLine": 34 },
+      "summary": "== compares the value."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/example",
+  "description": "Path leaves the fixture.",
+  "scan": { "files": 0, "adapters": [] },
+  "vulnerabilities": [],
+  "safe": [
+    {
+      "id": "x",
+      "resembles": "CWE-22",
+      "location": { "file": "../outside.ts", "startLine": 1, "endLine": 1 },
+      "summary": "x"
+    }
+  ]
+}

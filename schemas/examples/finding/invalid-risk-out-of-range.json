@@ -1,0 +1,54 @@
+{
+  "id": "f-1",
+  "fingerprint": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+  "kind": "taint",
+  "language": "js-ts",
+  "coverageTier": 1,
+  "title": "SQL injection from request body",
+  "cwe": ["CWE-89"],
+  "location": {
+    "file": "src/routes/user.ts",
+    "startLine": 12,
+    "endLine": 12
+  },
+  "path": [
+    {
+      "location": {
+        "file": "src/routes/user.ts",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "role": "source"
+    },
+    {
+      "location": {
+        "file": "src/routes/user.ts",
+        "startLine": 12,
+        "endLine": 12
+      },
+      "role": "sink",
+      "symbol": "npm:pg@8.11.0/lib/client.js#Client.query"
+    }
+  ],
+  "capabilitiesGranted": ["attacker.executes_sql"],
+  "evidence": [
+    {
+      "analyzer": "adapter-js-ts@0.1.0/taint",
+      "ruleId": "js-ts.sql.raw-query",
+      "data": {}
+    }
+  ],
+  "scores": {
+    "reachability": "reachable",
+    "exposure": "unauthenticated",
+    "risk": 101,
+    "inputs": {
+      "base": 70,
+      "exposure": 15
+    }
+  },
+  "decisions": [],
+  "tier": "block",
+  "status": "new",
+  "introducedBy": "pr"
+}

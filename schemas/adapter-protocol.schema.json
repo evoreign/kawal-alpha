@@ -1,0 +1,243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:adapter-protocol:1",
+  "title": "AdapterMessage",
+  "description": "One JSON-RPC 2.0 message between the adapter host and an out-of-process language adapter (ARCHITECTURE §7.3). M0 defines initialize, detect, normalizeSlice, and shutdown; later milestones add methods as optional additions. A response's result is validated against the result definition of the method its request named.",
+  "oneOf": [
+    { "$ref": "#/$defs/InitializeRequest" },
+    { "$ref": "#/$defs/DetectRequest" },
+    { "$ref": "#/$defs/NormalizeSliceRequest" },
+    { "$ref": "#/$defs/ShutdownRequest" },
+    { "$ref": "#/$defs/SuccessResponse" },
+    { "$ref": "#/$defs/ErrorResponse" }
+  ],
+  "$defs": {
+    "RequestId": {
+      "title": "RequestId",
+      "description": "Chosen by the host; unique among its pending requests.",
+      "oneOf": [
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "ProtocolVersion": {
+      "title": "ProtocolVersion",
+      "description": "MAJOR.MINOR. Host and adapter are compatible when MAJOR matches.",
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "RepoPath": {
+      "title": "RepoPath",
+      "description": "Repository-relative POSIX path: no leading slash, backslash, drive letter, or empty, '.' or '..' segment.",
+      "type": "string",
+      "pattern": "^(?![A-Za-z]:)(?!\\.{1,2}(/|$))(?!.*/\\.{1,2}(/|$))[^/\\\\]+(/[^/\\\\]+)*$"
+    },
+    "Provider": {
+      "title": "Provider",
+      "description": "An optional adapter capability (ARCHITECTURE §7.1). normalizer is required.",
+      "enum": [
+        "normalizer",
+        "dependencies",
+        "dependencyFetcher",
+        "callGraph",
+        "semantics",
+        "frameworks",
+        "taint",
+        "vulnSymbols"
+      ]
+    },
+    "CoverageDeclaration": {
+      "title": "CoverageDeclaration",
+      "description": "Which providers the adapter implements; the claimed coverage tier follows from it (ARCHITECTURE §7.2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["providers"],
+      "properties": {
+        "providers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Provider" },
+          "uniqueItems": true,
+          "contains": { "const": "normalizer" }
+        }
+      }
+    },
+    "InitializeParams": {
+      "title": "InitializeParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion"],
+      "properties": {
+        "protocolVersion": { "$ref": "#/$defs/ProtocolVersion" }
+      }
+    },
+    "InitializeResult": {
+      "title": "InitializeResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "protocolVersion", "coverage"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "description": "Adapter ID in kebab-case, e.g. js-ts."
+        },
+        "version": { "type": "string", "minLength": 1 },
+        "protocolVersion": { "$ref": "#/$defs/ProtocolVersion" },
+        "coverage": { "$ref": "#/$defs/CoverageDeclaration" }
+      }
+    },
+    "DetectParams": {
+      "title": "DetectParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files"],
+      "properties": {
+        "files": {
+          "description": "Every file in the snapshot.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/RepoPath" }
+        }
+      }
+    },
+    "Detection": {
+      "title": "Detection",
+      "description": "What the adapter owns. Both lists are sorted and free of duplicates.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "ecosystems"],
+      "properties": {
+        "files": {
+          "description": "Files the adapter analyzes: a subset of DetectParams.files.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/RepoPath" },
+          "uniqueItems": true
+        },
+        "ecosystems": {
+          "description": "Package ecosystems found, as used in canonical symbol IDs (ARCHITECTURE §4.1), e.g. npm.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+          "uniqueItems": true
+        }
+      }
+    },
+    "NormalizeSliceParams": {
+      "title": "NormalizeSliceParams",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "source", "range"],
+      "properties": {
+        "path": { "$ref": "#/$defs/RepoPath" },
+        "source": { "type": "string" },
+        "range": {
+          "title": "SliceRange",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["startLine", "endLine"],
+          "properties": {
+            "startLine": { "type": "integer", "minimum": 1 },
+            "endLine": { "type": "integer", "minimum": 1 }
+          }
+        }
+      }
+    },
+    "NormalizeSliceResult": {
+      "title": "NormalizeSliceResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["normalized"],
+      "properties": {
+        "normalized": { "type": "string" }
+      }
+    },
+    "InitializeRequest": {
+      "title": "InitializeRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/RequestId" },
+        "method": { "const": "initialize" },
+        "params": { "$ref": "#/$defs/InitializeParams" }
+      }
+    },
+    "DetectRequest": {
+      "title": "DetectRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/RequestId" },
+        "method": { "const": "detect" },
+        "params": { "$ref": "#/$defs/DetectParams" }
+      }
+    },
+    "NormalizeSliceRequest": {
+      "title": "NormalizeSliceRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "method", "params"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/RequestId" },
+        "method": { "const": "normalizeSlice" },
+        "params": { "$ref": "#/$defs/NormalizeSliceParams" }
+      }
+    },
+    "ShutdownRequest": {
+      "title": "ShutdownRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "method"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/RequestId" },
+        "method": { "const": "shutdown" }
+      }
+    },
+    "SuccessResponse": {
+      "title": "SuccessResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "result"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": { "$ref": "#/$defs/RequestId" },
+        "result": {
+          "description": "One of the method results; the host also checks it matches the method the request named. null answers shutdown.",
+          "oneOf": [
+            { "$ref": "#/$defs/InitializeResult" },
+            { "$ref": "#/$defs/Detection" },
+            { "$ref": "#/$defs/NormalizeSliceResult" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "ErrorResponse": {
+      "title": "ErrorResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["jsonrpc", "id", "error"],
+      "properties": {
+        "jsonrpc": { "const": "2.0" },
+        "id": {
+          "description": "null when the request could not be read.",
+          "oneOf": [{ "$ref": "#/$defs/RequestId" }, { "type": "null" }]
+        },
+        "error": {
+          "title": "ResponseError",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "message"],
+          "properties": {
+            "code": { "type": "integer" },
+            "message": { "type": "string" },
+            "data": {}
+          }
+        }
+      }
+    }
+  }
+}

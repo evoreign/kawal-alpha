@@ -1,0 +1,17 @@
+rules:
+  - id: terraform.aws.imdsv1-enabled
+    languages: [hcl]
+    severity: WARNING
+    message: >-
+      This instance still answers metadata requests without a session token (IMDSv1), so a
+      server-side request forgery can read its cloud credentials. Set http_tokens = "required".
+    metadata:
+      title: Instance metadata without session tokens (IMDSv1)
+      cwe: [CWE-1188]
+      kind: iac
+    patterns:
+      - pattern-inside: |
+          resource "aws_instance" $NAME { ... }
+      - pattern-inside: |
+          metadata_options { ... }
+      - pattern: http_tokens = "optional"

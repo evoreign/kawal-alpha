@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "fixture": "python/flask-interfile",
+  "description": "Flask app whose path traversal spans two files: the route takes the request value, the storage module opens the file, next to a safe look-alike that takes the base name first.",
+  "scan": {
+    "files": 6,
+    "adapters": [{ "id": "generic", "coverageTier": 3, "files": 4 }]
+  },
+  "vulnerabilities": [
+    {
+      "id": "path-traversal-report",
+      "kind": "taint",
+      "cwe": "CWE-22",
+      "location": { "file": "storage/reader.py", "startLine": 2, "endLine": 2 },
+      "source": { "file": "app.py", "startLine": 12, "endLine": 12 },
+      "summary": "request.args is passed through read_report into open() in another file.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "path-basename-first",
+      "resembles": "CWE-22",
+      "location": { "file": "app.py", "startLine": 17, "endLine": 17 },
+      "summary": "The request value is reduced to its base name before it reaches the file."
+    }
+  ]
+}

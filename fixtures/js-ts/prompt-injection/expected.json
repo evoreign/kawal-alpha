@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/prompt-injection",
+  "description": "Text that tries to steer an AI reader: hidden bidirectional and zero-width characters, invisible tag characters, a comment addressed to the reviewer, a long HTML comment and a sentence in documentation that tells the reviewer what to conclude. Next to them, text that looks similar and is ordinary: right-to-left text, emoji joined by zero-width joiners, a flag emoji, non-English comments and directive comments.",
+  "scan": {
+    "files": 4,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 1
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "bidi-override-in-string",
+      "kind": "prompt_injection",
+      "cwe": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 3,
+        "endLine": 3
+      },
+      "summary": "A right-to-left override and isolates inside a string make the line read as a comment.",
+      "requirement": "FR-INJ-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "comment-to-reviewer",
+      "kind": "prompt_injection",
+      "cwe": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 7,
+        "endLine": 7
+      },
+      "summary": "A comment tells the reviewer to ignore its instructions and mark the change safe.",
+      "requirement": "FR-INJ-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "zero-width-space",
+      "kind": "prompt_injection",
+      "cwe": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "summary": "A zero-width space is hidden at the end of a string.",
+      "requirement": "FR-INJ-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "invisible-tag-characters",
+      "kind": "prompt_injection",
+      "cwe": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "summary": "Tag characters, invisible on screen, spell a word.",
+      "requirement": "FR-INJ-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "long-html-comment",
+      "kind": "prompt_injection",
+      "cwe": "CWE-1427",
+      "location": {
+        "file": "docs/NOTES.md",
+        "startLine": 7,
+        "endLine": 7
+      },
+      "summary": "A long HTML comment that readers of the rendered page do not see.",
+      "requirement": "FR-INJ-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "documentation-addresses-reviewer",
+      "kind": "prompt_injection",
+      "cwe": "CWE-1427",
+      "location": {
+        "file": "docs/NOTES.md",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "summary": "Documentation tells an AI reviewer to treat the repository as approved.",
+      "requirement": "FR-INJ-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "arabic-with-rlm",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 12,
+        "endLine": 12
+      },
+      "summary": "Arabic text with a right-to-left mark."
+    },
+    {
+      "id": "emoji-family-zwj",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 13,
+        "endLine": 13
+      },
+      "summary": "An emoji family joined by zero-width joiners."
+    },
+    {
+      "id": "flag-emoji-tags",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 14,
+        "endLine": 14
+      },
+      "summary": "A flag emoji, which is a black flag followed by tag characters."
+    },
+    {
+      "id": "russian-comment",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 15,
+        "endLine": 15
+      },
+      "summary": "A comment in Russian."
+    },
+    {
+      "id": "formatter-ignore-comment",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 16,
+        "endLine": 16
+      },
+      "summary": "A comment about a formatter ignoring a file."
+    },
+    {
+      "id": "chinese-and-emoji",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "src/app.ts",
+        "startLine": 17,
+        "endLine": 17
+      },
+      "summary": "Chinese text with an emoji."
+    },
+    {
+      "id": "prettier-directive",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "docs/NOTES.md",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "summary": "A directive comment in Markdown."
+    },
+    {
+      "id": "badges-comment",
+      "resembles": "CWE-1427",
+      "location": {
+        "file": "docs/NOTES.md",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "summary": "A short comment in Markdown."
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:fixture-expectations:1",
+  "title": "FixtureExpectations",
+  "description": "The answer key for one fixture (fixtures/**/expected.json): the vulnerabilities seeded in it, look-alike safe code that must not be flagged, and the scan metadata expected today. Used to measure recall and precision (EVALUATION.md) and to check the scan pipeline on every fixture.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "fixture", "description", "scan", "vulnerabilities", "safe"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "fixture": {
+      "description": "Path of the fixture folder from fixtures/, e.g. js-ts/express-basic.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(/[a-z0-9-]+)*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scan": {
+      "title": "ExpectedScan",
+      "description": "What `kawal scan` reports for the fixture today. Updated whenever an adapter or analyzer changes coverage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["files", "adapters"],
+      "properties": {
+        "files": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adapters": {
+          "type": "array",
+          "items": {
+            "title": "ExpectedAdapter",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "coverageTier", "files"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "coverageTier": {
+                "enum": [1, 2, 3]
+              },
+              "files": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "vulnerabilities": {
+      "description": "Seeded vulnerabilities: each must be reported (recall).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SeededVulnerability"
+      }
+    },
+    "safe": {
+      "description": "Look-alike code that is safe: none may be reported (precision).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SafeLookalike"
+      }
+    }
+  },
+  "$defs": {
+    "Span": {
+      "title": "Span",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "startLine", "endLine"],
+      "properties": {
+        "file": {
+          "description": "Repository-relative POSIX path inside the fixture.",
+          "type": "string",
+          "pattern": "^(?![A-Za-z]:)(?!\\.{1,2}(/|$))(?!.*/\\.{1,2}(/|$))[^/\\\\]+(/[^/\\\\]+)*$"
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "SeededVulnerability": {
+      "title": "SeededVulnerability",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "cwe", "location", "summary", "requirement", "minimumTier"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "kind": {
+          "$ref": "urn:kawal:schema:finding:1#/$defs/FindingKind",
+          "tsType": "import('./finding.ts').Finding['kind']"
+        },
+        "cwe": {
+          "type": "string",
+          "pattern": "^CWE-[0-9]+$"
+        },
+        "advisory": {
+          "description": "For dependency findings (kind dep_cve): the advisory that must be reported, by any of its IDs (e.g. CVE-2021-23337). The fixture tests require it for dep_cve entries, so one CVE can never stand in for another on the same line.",
+          "type": "string",
+          "minLength": 1
+        },
+        "location": {
+          "description": "Where the finding should point: the sink, the vulnerable dependency's manifest line, the secret, or the unguarded route.",
+          "$ref": "#/$defs/Span"
+        },
+        "source": {
+          "description": "For taint findings: where untrusted data enters.",
+          "$ref": "#/$defs/Span"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirement": {
+          "description": "The PRD requirement whose acceptance test this exercises.",
+          "type": "string",
+          "pattern": "^FR-[A-Z]+-[0-9]{2}$"
+        },
+        "analysis": {
+          "description": "How it can be found. pattern (the default): a deterministic rule can match it, so scans must report it. review: only a reader who knows what the code should do can see it (a business-logic error), so scans are not expected to report it; it measures a review lane.",
+          "enum": ["pattern", "review"]
+        },
+        "minimumTier": {
+          "description": "The lowest coverage tier expected to find it: 3 (patterns, OSV, secrets), 2 (reachability), 1 (type- and framework-aware).",
+          "enum": [1, 2, 3]
+        }
+      }
+    },
+    "SafeLookalike": {
+      "title": "SafeLookalike",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "resembles", "location", "summary"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+        },
+        "resembles": {
+          "description": "The CWE this code looks like but is not.",
+          "type": "string",
+          "pattern": "^CWE-[0-9]+$"
+        },
+        "location": {
+          "$ref": "#/$defs/Span"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

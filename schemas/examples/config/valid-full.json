@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "paths": {
+    "include": ["src/**", "apps/**", "infra/**"],
+    "exclude": ["**/*.test.ts", "**/generated/**"]
+  },
+  "analyzers": {
+    "sca": true,
+    "reachability": true,
+    "taint": true,
+    "authmap": true,
+    "secrets": true,
+    "iac": true,
+    "supply_chain": true,
+    "chains": true
+  },
+  "decisions": {
+    "provider": "rule",
+    "model": "jev-1.13.0",
+    "thresholds": {
+      "drop_below": 0.15,
+      "escalate_between": [0.15, 0.6]
+    }
+  },
+  "gate": {
+    "block": [
+      "sca.reachable && (sca.kev || sca.epss >= 0.1) && exposure != 'internal'",
+      "secret.new",
+      "chain.starts_unauthenticated"
+    ],
+    "warn": ["taint.verdict == 'exploitable' || taint.verdict == 'unsure'"]
+  },
+  "budgets": {
+    "max_files_per_pr": 400,
+    "max_decisions_per_pr": 200,
+    "max_runtime_seconds": 600
+  },
+  "triggers": {
+    "draft_prs": "deterministic_only",
+    "debounce_seconds": 120,
+    "fork_prs": "run",
+    "first_time_contributors": "maintainer_approval"
+  },
+  "merge_queue": {
+    "timeout_seconds": 300,
+    "on_timeout": "pass_if_prs_passed"
+  },
+  "injection": {
+    "exclude": ["docs/threat-model.md"]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "kawalVersion": "0.0.0",
+  "config": {
+    "source": null,
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "files": 1,
+  "delta": {
+    "mergeBase": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "adapters": [],
+  "findings": [],
+  "notAnalyzed": {
+    "counts": { "generated": 1, "vendored": 1, "too-large": 1 },
+    "files": [
+      {
+        "path": "src/big.js",
+        "reason": "too-large"
+      },
+      {
+        "path": "src/a.min.js",
+        "reason": "generated"
+      },
+      {
+        "path": "src/node_modules/x/index.js",
+        "reason": "vendored"
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ecosystems": [
+    {
+      "ecosystem": "npm",
+      "osvEcosystem": "npm",
+      "sourceDate": "2026-10-17T03:03:08.000Z",
+      "archiveSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "file": "npm.jsonl",
+      "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": 225489,
+      "advisories": 230295
+    },
+    {
+      "ecosystem": "pypi",
+      "osvEcosystem": "PyPI",
+      "sourceDate": "",
+      "archiveSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "file": "pypi.jsonl",
+      "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": 0,
+      "advisories": 0
+    }
+  ]
+}

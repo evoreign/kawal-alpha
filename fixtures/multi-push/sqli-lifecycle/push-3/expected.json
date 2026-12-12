@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "fixture": "multi-push/sqli-lifecycle/push-3",
+  "description": "Push 3: the SQL injection is fixed with a bound parameter (resolved); the command injection is unchanged (still open).",
+  "scan": {
+    "files": 3,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 2
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "command-injection-export",
+      "kind": "taint",
+      "cwe": "CWE-78",
+      "location": {
+        "file": "src/orders.ts",
+        "startLine": 19,
+        "endLine": 19
+      },
+      "summary": "req.query.name is interpolated into a shell command run by exec.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "sqli-orders-status-fixed",
+      "resembles": "CWE-89",
+      "location": {
+        "file": "src/orders.ts",
+        "startLine": 14,
+        "endLine": 14
+      },
+      "summary": "The fixed query uses a bound parameter ($1)."
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/nestjs-basic",
+  "description": "NestJS API (controllers, services, guards, DTOs) with seeded injection, traversal, missing-guard, and vulnerable-dependency bugs, each next to a safe look-alike. Sources are decorator parameters and flow through a service.",
+  "scan": {
+    "files": 13,
+    "adapters": [{ "id": "js-ts", "coverageTier": 3, "files": 11 }]
+  },
+  "vulnerabilities": [
+    {
+      "id": "sqli-search-through-service",
+      "kind": "taint",
+      "cwe": "CWE-89",
+      "location": { "file": "src/users/users.service.ts", "startLine": 9, "endLine": 9 },
+      "source": { "file": "src/users/users.controller.ts", "startLine": 12, "endLine": 12 },
+      "summary": "@Query('name') flows from the controller into a service method that interpolates it into raw SQL.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "command-injection-render",
+      "kind": "taint",
+      "cwe": "CWE-78",
+      "location": { "file": "src/reports/reports.controller.ts", "startLine": 25, "endLine": 25 },
+      "source": { "file": "src/reports/reports.controller.ts", "startLine": 24, "endLine": 24 },
+      "summary": "@Body('file') is interpolated into a shell command run by exec; no DTO validates it.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "path-traversal-raw",
+      "kind": "taint",
+      "cwe": "CWE-22",
+      "location": { "file": "src/files/files.controller.ts", "startLine": 15, "endLine": 15 },
+      "summary": "@Param('name') is joined to the storage root without containment, so ../ escapes it.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "missing-guard-delete-report",
+      "kind": "authz",
+      "cwe": "CWE-862",
+      "location": { "file": "src/reports/reports.controller.ts", "startLine": 29, "endLine": 29 },
+      "summary": "DELETE /reports/:id has no @UseGuards(AuthGuard), unlike every other handler in the controller (the guard is per method here, not on the class).",
+      "requirement": "FR-AUTH-01",
+      "minimumTier": 1
+    },
+    {
+      "id": "dep-axios-redos",
+      "kind": "dep_cve",
+      "cwe": "CWE-1333",
+      "advisory": "CVE-2021-3749",
+      "location": { "file": "package.json", "startLine": 9, "endLine": 9 },
+      "summary": "axios 0.21.1 is affected by CVE-2021-3749 (GHSA-cph5-m8f7-6c5x, regular-expression denial of service; fixed in 0.21.2). axios is used in src/status/status.service.ts:7.",
+      "requirement": "FR-SCA-02",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "sqli-parameterized-find-by-id",
+      "resembles": "CWE-89",
+      "location": { "file": "src/users/users.service.ts", "startLine": 13, "endLine": 13 },
+      "summary": "User input is a bound query parameter ($1)."
+    },
+    {
+      "id": "path-basename-contained",
+      "resembles": "CWE-22",
+      "location": { "file": "src/files/files.controller.ts", "startLine": 20, "endLine": 20 },
+      "summary": "basename plus a startsWith containment check keeps the path inside the storage root."
+    },
+    {
+      "id": "guarded-get-report",
+      "resembles": "CWE-862",
+      "location": { "file": "src/reports/reports.controller.ts", "startLine": 10, "endLine": 10 },
+      "summary": "Guarded with @UseGuards(AuthGuard), and the id goes through ParseIntPipe."
+    }
+  ]
+}

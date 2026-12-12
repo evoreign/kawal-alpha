@@ -1,0 +1,31 @@
+rules:
+  - id: python.deserialization.pickle-of-request-input
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Data from the request is loaded with a format that can run code while it is read (pickle,
+      marshal, shelve). An attacker who sends crafted bytes runs code on the server. Use JSON
+      or another data-only format.
+    metadata:
+      title: Request input deserialized with pickle
+      cwe: [CWE-502]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: pickle.loads($DATA, ...)
+              - pattern: pickle.load($DATA, ...)
+              - pattern: cPickle.loads($DATA, ...)
+              - pattern: marshal.loads($DATA, ...)
+              - pattern: dill.loads($DATA, ...)
+              - pattern: jsonpickle.decode($DATA, ...)
+          - focus-metavariable: $DATA

@@ -1,0 +1,72 @@
+rules:
+  - id: js-ts.nosql-injection.query-built-from-request-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A database query takes a value straight from the request. If the request carries a query
+      operator (such as "not equal to empty") instead of a string, the query matches every record,
+      which can log an attacker in as anyone. Convert the value to a string or number first
+      (String(value)), or check its type.
+    metadata:
+      title: Database query built from request input
+      cwe: [CWE-943]
+    mode: taint
+    pattern-sources:
+      # Only body and query can hold a nested object; req.params are always strings.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:req|request)$
+      # NestJS: handler parameters filled from the body or query.
+      - patterns:
+          - pattern-inside: |
+              function $HANDLER(..., @$DECORATOR(...) $PARAM, ...) { ... }
+          - metavariable-regex:
+              metavariable: $DECORATOR
+              regex: ^(?:Query|Body)$
+          - pattern: $PARAM
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $MODEL.find($QUERY, ...)
+              - pattern: $MODEL.findOne($QUERY, ...)
+              - pattern: $MODEL.findOneAndUpdate($QUERY, ...)
+              - pattern: $MODEL.findOneAndDelete($QUERY, ...)
+              - pattern: $MODEL.updateOne($QUERY, ...)
+              - pattern: $MODEL.updateMany($QUERY, ...)
+              - pattern: $MODEL.deleteOne($QUERY, ...)
+              - pattern: $MODEL.deleteMany($QUERY, ...)
+              - pattern: $MODEL.countDocuments($QUERY, ...)
+          # Sequelize and TypeORM filters are `{ where: ... }`; their operators are symbols a JSON
+          # body cannot carry, so a request value there is not an operator-injection.
+          - metavariable-pattern:
+              metavariable: $QUERY
+              patterns:
+                - pattern-not: '{..., where: $W, ...}'
+          - focus-metavariable: $QUERY
+      # MongoDB's older update and remove, and replaceOne, with an object as the filter (a hash's
+      # update(data) takes a string, so the filter must be an object).
+      - patterns:
+          - pattern-either:
+              - pattern: $MODEL.update($QUERY, $CHANGE, ...)
+              - pattern: $MODEL.remove($QUERY, ...)
+              - pattern: $MODEL.replaceOne($QUERY, ...)
+          - metavariable-pattern:
+              metavariable: $QUERY
+              pattern: '{...}'
+          - focus-metavariable: $QUERY
+    pattern-sanitizers:
+      # Turning the value into a string or number leaves no object for an operator to hide in.
+      - patterns:
+          - pattern-either:
+              - pattern: String(...)
+              - pattern: Number(...)
+              - pattern: parseInt(...)
+              - pattern: parseFloat(...)
+              - pattern: Boolean(...)
+              - pattern: $X.toString()
+              - pattern: mongoSanitize(...)
+              - pattern: sanitize(...)

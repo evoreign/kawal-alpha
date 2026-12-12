@@ -1,0 +1,119 @@
+# Weaknesses from the gosec rule catalog (https://github.com/securego/gosec, Apache License 2.0, by
+# the gosec authors) that Kawal's own rules did not cover, written here as Opengrep patterns. Each
+# rule names the gosec rule it comes from, so a reader can compare. The patterns are ours; the
+# choice of what to look for is gosec's. See docs/notes/2026-11-04-rule-and-data-licenses.md.
+rules:
+  - id: go.pprof.exposed-on-default-mux
+    languages: [go]
+    severity: WARNING
+    message: >-
+      The pprof profiling handlers are imported, which registers them on the default web server
+      mux. If that server is reachable, anyone can read memory profiles and goroutine dumps, and can
+      slow the service by asking for CPU profiles. Serve pprof on a separate, private listener.
+    metadata:
+      title: Profiling endpoints exposed on the default mux
+      cwe: [CWE-200]
+      source: gosec G108
+    pattern: import _ "net/http/pprof"
+
+  - id: go.file.mode-open-to-others
+    languages: [go]
+    severity: WARNING
+    message: >-
+      A file or folder is created or changed with a mode that lets other users write to it. Another
+      account on the machine, or a compromised process, can change it. Use the narrowest mode that
+      works, such as 0644 or 0600 for files and 0755 or 0750 for folders.
+    metadata:
+      title: File mode lets other users write
+      cwe: [CWE-732]
+      source: gosec G301, G302, G306
+    # Tests write throwaway files under a temporary folder; there the mode reaches no one.
+    paths:
+      exclude: ['*_test.go']
+    patterns:
+      - pattern-either:
+          - pattern: os.WriteFile($P, $D, $MODE)
+          - pattern: ioutil.WriteFile($P, $D, $MODE)
+          - pattern: os.Chmod($P, $MODE)
+          - pattern: os.Mkdir($P, $MODE)
+          - pattern: os.MkdirAll($P, $MODE)
+      - metavariable-regex:
+          metavariable: $MODE
+          # The last octal digit is the permission for other users; 2, 3, 6 and 7 include write.
+          # Read-only access for others (0644, 0755) is the norm and is left to the rule below.
+          regex: ^0o?[0-7]*[2367]$
+
+  - id: go.file.secret-readable-by-others
+    languages: [go]
+    severity: WARNING
+    message: >-
+      A file whose name looks like a secret (a key, a certificate, credentials, an .env file) is
+      written with a mode that lets other users read it. Any account on the machine can read the
+      secret. Use 0600.
+    metadata:
+      title: Secret-looking file readable by other users
+      cwe: [CWE-732]
+      source: gosec G302, G306
+    paths:
+      exclude: ['*_test.go']
+    patterns:
+      - pattern-either:
+          - pattern: os.WriteFile($P, $D, $MODE)
+          - pattern: ioutil.WriteFile($P, $D, $MODE)
+          - pattern: os.Chmod($P, $MODE)
+          - pattern: os.Mkdir($P, $MODE)
+          - pattern: os.MkdirAll($P, $MODE)
+      - metavariable-regex:
+          metavariable: $MODE
+          regex: ^0o?[0-7]*[4-7]$
+      - metavariable-regex:
+          metavariable: $P
+          # The path as written: a literal or a variable name that says what the file is. Opengrep
+          # anchors this regex at the start, hence the leading .*
+          regex: (?i).*(\.pem|\.key|\.p12|\.pfx|\.env|id_rsa|id_ed25519|id_ecdsa|private|secret|credential|passw|token)
+
+  - id: go.crypto.broken-cipher
+    languages: [go]
+    severity: ERROR
+    message: >-
+      DES and RC4 are broken ciphers: their keys can be searched or their output predicted with
+      modest resources. Use AES in an authenticated mode (cipher.NewGCM) or ChaCha20-Poly1305.
+    metadata:
+      title: Broken cipher (DES or RC4)
+      cwe: [CWE-327]
+      source: gosec G405, G502, G503
+    pattern-either:
+      - pattern: des.NewCipher(...)
+      - pattern: des.NewTripleDESCipher(...)
+      - pattern: rc4.NewCipher(...)
+
+  - id: go.crypto.rsa-key-too-small
+    languages: [go]
+    severity: WARNING
+    message: >-
+      An RSA key shorter than 2048 bits is generated. Keys of that size can be factored with
+      resources that are within reach. Use at least 2048 bits, preferably 3072.
+    metadata:
+      title: RSA key shorter than 2048 bits
+      cwe: [CWE-326]
+      source: gosec G403
+    patterns:
+      - pattern: rsa.GenerateKey($R, $BITS)
+      - metavariable-comparison:
+          metavariable: $BITS
+          comparison: $BITS < 2048
+
+  - id: go.tls.old-minimum-version
+    languages: [go]
+    severity: ERROR
+    message: >-
+      The TLS configuration accepts SSL 3, TLS 1.0 or TLS 1.1 as its lowest version. All three have
+      known attacks. Set MinVersion to tls.VersionTLS12 or later.
+    metadata:
+      title: TLS minimum version below 1.2
+      cwe: [CWE-326, CWE-327]
+      source: gosec G402
+    pattern-either:
+      - pattern: 'tls.Config{..., MinVersion: tls.VersionSSL30, ...}'
+      - pattern: 'tls.Config{..., MinVersion: tls.VersionTLS10, ...}'
+      - pattern: 'tls.Config{..., MinVersion: tls.VersionTLS11, ...}'

@@ -1,0 +1,39 @@
+{
+  // One type-check program for the whole repository (ADR-011). Internal packages are consumed
+  // as TypeScript source, so there is no build step and no project references.
+  "compilerOptions": {
+    // Runtime model: Node.js runs these files directly with type stripping (Node >= 24.12).
+    "target": "es2024",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+    "noEmit": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "rewriteRelativeImportExtensions": true,
+    "resolveJsonModule": true,
+
+    // Strictness beyond `strict` (which is on by default since TypeScript 6).
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "skipLibCheck": true
+  },
+  "include": [
+    "packages/*/src",
+    "packages/*/test",
+    "apps/*/src",
+    "apps/*/test",
+    "apps/*/scripts",
+    "adapters/*/src",
+    "adapters/*/test",
+    "vitest.config.ts",
+    "vitest.setup.ts"
+  ],
+  "exclude": ["**/node_modules", "fixtures", "templates"]
+}

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/express-interfile",
+  "description": "Express API (CommonJS) whose NoSQL injection spans two files: the route takes the request value, the data class uses it in a query, next to a safe look-alike that converts it to a number first.",
+  "scan": {
+    "files": 7,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 5
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "nosql-injection-orders",
+      "kind": "taint",
+      "cwe": "CWE-943",
+      "location": {
+        "file": "src/data/order-store.js",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "source": {
+        "file": "src/routes/orders.js",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "summary": "req.query.customer is passed through OrderStore.findByCustomer into a database query in another file.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "nosql-injection-orders-via-service",
+      "kind": "taint",
+      "cwe": "CWE-943",
+      "location": {
+        "file": "src/data/order-store.js",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "source": {
+        "file": "src/routes/orders.js",
+        "startLine": 17,
+        "endLine": 17
+      },
+      "summary": "The same query reached through a service function that only passes the value on (two hops).",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "nosql-number-converted",
+      "resembles": "CWE-943",
+      "location": {
+        "file": "src/routes/orders.js",
+        "startLine": 13,
+        "endLine": 13
+      },
+      "summary": "The request value is converted with Number before it reaches the query."
+    }
+  ]
+}

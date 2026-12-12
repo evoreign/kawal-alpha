@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "fixture": "go/http-interfile",
+  "description": "Go net/http service whose path traversal spans two packages: the handler takes the request value, internal/files reads the file, next to a safe look-alike that takes filepath.Base first.",
+  "scan": {
+    "files": 5,
+    "adapters": [{ "id": "generic", "coverageTier": 3, "files": 3 }]
+  },
+  "vulnerabilities": [
+    {
+      "id": "path-traversal-download",
+      "kind": "taint",
+      "cwe": "CWE-22",
+      "location": { "file": "internal/files/files.go", "startLine": 6, "endLine": 6 },
+      "source": { "file": "main.go", "startLine": 11, "endLine": 11 },
+      "summary": "The name from the query string is passed through files.Read into os.ReadFile in another package.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "path-filepath-base",
+      "resembles": "CWE-22",
+      "location": { "file": "main.go", "startLine": 16, "endLine": 16 },
+      "summary": "The request value is reduced to its base name before it reaches the file."
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "name": "@kawal/review-input",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Builds the model's input for a pull request in the sandbox: the diff and the changed files, cleaned, numbered and split into risk-ordered chunks.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "results": [
+    {
+      "check_id": "js-ts.sql-injection.string-built-query",
+      "path": "/tmp/view/a.ts",
+      "start": { "line": 1 },
+      "end": { "line": 1 },
+      "extra": { "message": "m", "metadata": { "title": "t", "cwe": ["89"] } }
+    }
+  ],
+  "errors": []
+}

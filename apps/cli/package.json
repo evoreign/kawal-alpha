@@ -1,0 +1,39 @@
+{
+  "name": "@kawal/app-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The kawal command-line tool: runs the same staged scan as the service against a local checkout.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "oracle": "node scripts/osv-oracle.ts",
+    "bench:juice": "node scripts/bench-juice-shop.ts",
+    "bench:vulnpy": "node scripts/bench-vulnpy.ts",
+    "bench:assist": "node scripts/bench-assist.ts",
+    "bench:jev": "node scripts/bench-jev.ts",
+    "bench:pipeline": "node scripts/bench-pipeline.ts",
+    "bench:pr": "node scripts/bench-pr.ts",
+    "bench:pr-pipeline": "node scripts/bench-pr-pipeline.ts",
+    "bench:methods": "node scripts/bench-methods.ts",
+    "bench:prod": "node scripts/bench-prod.ts"
+  },
+  "bin": {
+    "kawal": "src/main.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-generic": "workspace:*",
+    "@kawal/adapter-js-ts": "workspace:*",
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/advisories": "workspace:*",
+    "@kawal/core": "workspace:*",
+    "@kawal/decision": "workspace:*",
+    "@kawal/injection": "workspace:*",
+    "@kawal/pipeline": "workspace:*",
+    "@kawal/reachability": "workspace:*",
+    "@kawal/report": "workspace:*",
+    "@kawal/review-input": "workspace:*",
+    "@kawal/sandbox": "workspace:*",
+    "@kawal/secrets": "workspace:*",
+    "@kawal/taint": "workspace:*"
+  }
+}

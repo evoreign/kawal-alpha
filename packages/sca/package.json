@@ -1,0 +1,15 @@
+{
+  "name": "@kawal/sca",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Language-neutral dependency vulnerability matching: resolved packages against the advisory snapshot, as scored findings.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/advisories": "workspace:*",
+    "@kawal/core": "workspace:*"
+  }
+}

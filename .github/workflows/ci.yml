@@ -1,0 +1,68 @@
+# Runs the same gate as local development (`pnpm check`) on every pull request and on main.
+# Third-party actions are pinned by commit SHA (SECURITY SEC-10); versions and SHAs are recorded
+# in docs/notes/2026-10-17-tooling-facts.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: pnpm check (pinned Node.js)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          cache: true
+      # Downloads the Node.js runtime pinned by devEngines in package.json.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec node --version
+      # Test images are pulled here so the test run itself needs no network.
+      - run: pnpm test:images
+      # The analyze-stage image for the `kawal scan --sandbox` end-to-end test.
+      - run: pnpm images:build
+      - run: pnpm check
+
+  minimum-node:
+    name: pnpm check (Node.js 24.12.0, minimum supported)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Use the Node.js installed by setup-node instead of the runtime pinned in package.json.
+      pnpm_config_runtime_on_fail: ignore
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.12.0'
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+        with:
+          cache: true
+      # Skipping the pinned runtime changes the lockfile, so this install can't be frozen.
+      # Every other entry still resolves from the lockfile and passes the supply-chain checks.
+      - run: pnpm install --no-frozen-lockfile
+      # The install above rewrote pnpm-lock.yaml (it dropped the pinned runtime). The image build
+      # installs with --frozen-lockfile from the files it is given, so give it the committed
+      # lockfile. The packages are already installed, so nothing else depends on the rewrite.
+      - run: git checkout -- pnpm-lock.yaml
+      - run: pnpm exec node --version
+      # Test images are pulled here so the test run itself needs no network.
+      - run: pnpm test:images
+      # The analyze-stage image for the `kawal scan --sandbox` end-to-end test.
+      - run: pnpm images:build
+      - run: pnpm check

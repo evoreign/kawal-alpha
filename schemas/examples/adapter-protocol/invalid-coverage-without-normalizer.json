@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "id": "js-ts",
+    "version": "0.1.0",
+    "protocolVersion": "1.0",
+    "coverage": { "providers": ["callGraph"] }
+  }
+}

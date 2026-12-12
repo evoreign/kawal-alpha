@@ -1,0 +1,173 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:finding:1",
+  "title": "Finding",
+  "description": "One reported issue with its location, evidence, scores, and gate tier (ARCHITECTURE §4.2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "fingerprint",
+    "kind",
+    "coverageTier",
+    "title",
+    "location",
+    "evidence",
+    "scores",
+    "decisions",
+    "tier",
+    "status",
+    "introducedBy"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "fingerprint": { "$ref": "#/$defs/sha256" },
+    "kind": { "$ref": "#/$defs/FindingKind" },
+    "language": {
+      "type": "string",
+      "description": "ID of the adapter that produced it, e.g. js-ts."
+    },
+    "ecosystem": { "type": "string", "description": "For dependency findings, e.g. npm, Maven." },
+    "coverageTier": {
+      "enum": [1, 2, 3],
+      "description": "Analysis depth for this language (ARCHITECTURE §7.2)."
+    },
+    "title": { "type": "string", "minLength": 1 },
+    "cwe": { "type": "array", "items": { "type": "string", "pattern": "^CWE-[0-9]+$" } },
+    "advisories": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "location": { "$ref": "#/$defs/Location" },
+    "path": { "type": "array", "items": { "$ref": "#/$defs/PathStep" } },
+    "members": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Fingerprints of member findings (chains only)."
+    },
+    "capabilitiesGranted": { "type": "array", "items": { "$ref": "#/$defs/capability" } },
+    "preconditions": { "type": "array", "items": { "$ref": "#/$defs/capability" } },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/Evidence" }, "minItems": 1 },
+    "suggestedFix": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Static code findings only (FR-UX-12): the replacement for the whole of line location.startLine (a single-line finding), computed from a rule's `fix:`. Untrusted repository text: a report may show it only inside a code fence it controls. Never set on secrets or AI items."
+    },
+    "scores": { "$ref": "#/$defs/Scores" },
+    "decisions": { "type": "array", "items": { "$ref": "#/$defs/Decision" } },
+    "tier": { "$ref": "#/$defs/Tier" },
+    "status": { "enum": ["new", "still_open", "resolved", "baseline", "ignored"] },
+    "introducedBy": { "enum": ["pr", "base"] }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "capability": { "type": "string", "pattern": "^attacker\\.[a-z_]+$" },
+    "FindingKind": {
+      "enum": [
+        "dep_cve",
+        "taint",
+        "authz",
+        "secret",
+        "iac",
+        "supply_chain",
+        "ci_workflow",
+        "chain",
+        "bug",
+        "prompt_injection"
+      ],
+      "description": "bug: a plain correctness mistake that is wrong on its own (such as comparing with NaN), not a security weakness. Advisory by default. prompt_injection: text in the repository that tries to steer an AI reader (hidden characters, instructions aimed at a reviewer, hidden comments); it is not a code weakness."
+    },
+    "Reachability": { "enum": ["reachable", "possibly_reachable", "unreachable", "unknown"] },
+    "Exposure": { "enum": ["unauthenticated", "authenticated", "admin", "internal", "unknown"] },
+    "Tier": { "enum": ["block", "warn", "info"], "description": "Gate tier (not coverage tier)." },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "startLine", "endLine"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\\\]*$",
+          "description": "Repository-relative POSIX path (no backslashes)."
+        },
+        "startLine": { "type": "integer", "minimum": 1 },
+        "endLine": { "type": "integer", "minimum": 1 },
+        "startCol": { "type": "integer", "minimum": 1 },
+        "endCol": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "PathStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["location", "role"],
+      "properties": {
+        "location": { "$ref": "#/$defs/Location" },
+        "symbol": { "type": "string", "description": "Canonical symbol ID (ARCHITECTURE §4.1)." },
+        "role": { "enum": ["source", "propagation", "sanitizer", "sink", "call"] },
+        "note": { "type": "string" }
+      }
+    },
+    "Evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["analyzer", "data"],
+      "properties": {
+        "analyzer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "e.g. adapter-js-ts@0.3.1/taint"
+        },
+        "ruleId": { "type": "string" },
+        "data": { "type": "object" }
+      }
+    },
+    "Scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["risk", "inputs"],
+      "properties": {
+        "cvss": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "vector", "base"],
+          "properties": {
+            "version": { "enum": ["3.1", "4.0"] },
+            "vector": { "type": "string", "minLength": 1 },
+            "base": { "type": "number", "minimum": 0, "maximum": 10 }
+          }
+        },
+        "epss": { "type": "number", "minimum": 0, "maximum": 1 },
+        "kev": { "type": "boolean" },
+        "reachability": { "$ref": "#/$defs/Reachability" },
+        "exposure": { "$ref": "#/$defs/Exposure" },
+        "risk": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Deterministic score (ARCHITECTURE §6)."
+        },
+        "inputs": {
+          "type": "object",
+          "additionalProperties": { "type": ["number", "string", "boolean"] }
+        }
+      }
+    },
+    "Decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "answer", "confidence", "provider", "inputHash"],
+      "properties": {
+        "question": {
+          "enum": ["triage", "classify", "severity", "fix_verify", "chain_plausibility", "route"]
+        },
+        "answer": { "type": "string" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "probabilities": {
+          "type": "object",
+          "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+        },
+        "provider": { "enum": ["jev", "rule", "human"] },
+        "model": { "type": "string" },
+        "inputHash": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

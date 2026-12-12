@@ -1,0 +1,180 @@
+{
+  "schemaVersion": 1,
+  "fixture": "go/http-service",
+  "description": "A Go net/http service with one seeded instance each of seven weaknesses (SQL injection, path traversal, SSRF, open redirect, XSS through template.HTML, disabled TLS verification, predictable reset token), each next to a safe look-alike.",
+  "scan": {
+    "files": 3,
+    "adapters": [
+      {
+        "id": "generic",
+        "coverageTier": 3,
+        "files": 1
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "sql-injection-search",
+      "kind": "taint",
+      "cwe": "CWE-89",
+      "location": {
+        "file": "main.go",
+        "startLine": 23,
+        "endLine": 23
+      },
+      "summary": "The category from the query string is pasted into the SQL text.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "path-traversal-download",
+      "kind": "taint",
+      "cwe": "CWE-22",
+      "location": {
+        "file": "main.go",
+        "startLine": 34,
+        "endLine": 34
+      },
+      "summary": "The name from the query string is joined to the storage folder with no check, so ../ escapes it.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ssrf-proxy",
+      "kind": "taint",
+      "cwe": "CWE-918",
+      "location": {
+        "file": "main.go",
+        "startLine": 44,
+        "endLine": 44
+      },
+      "summary": "http.Get fetches any URL the caller gives.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "open-redirect-goto",
+      "kind": "taint",
+      "cwe": "CWE-601",
+      "location": {
+        "file": "main.go",
+        "startLine": 54,
+        "endLine": 54
+      },
+      "summary": "http.Redirect sends the visitor to the address in the query string.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "xss-greet",
+      "kind": "taint",
+      "cwe": "CWE-79",
+      "location": {
+        "file": "main.go",
+        "startLine": 62,
+        "endLine": 62
+      },
+      "summary": "The name from the query string is marked as safe HTML, so the template does not escape it.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "tls-verification-disabled",
+      "kind": "taint",
+      "cwe": "CWE-295",
+      "location": {
+        "file": "main.go",
+        "startLine": 70,
+        "endLine": 70
+      },
+      "summary": "InsecureSkipVerify: true turns off certificate checks.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "predictable-reset-token",
+      "kind": "taint",
+      "cwe": "CWE-338",
+      "location": {
+        "file": "main.go",
+        "startLine": 78,
+        "endLine": 78
+      },
+      "summary": "The reset token comes from math/rand.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "sql-numeric",
+      "resembles": "CWE-89",
+      "location": {
+        "file": "main.go",
+        "startLine": 29,
+        "endLine": 29
+      },
+      "summary": "Only an integer from the request reaches the query."
+    },
+    {
+      "id": "path-base-name",
+      "resembles": "CWE-22",
+      "location": {
+        "file": "main.go",
+        "startLine": 39,
+        "endLine": 39
+      },
+      "summary": "Only the base name of the file is used."
+    },
+    {
+      "id": "ssrf-fixed-url",
+      "resembles": "CWE-918",
+      "location": {
+        "file": "main.go",
+        "startLine": 49,
+        "endLine": 49
+      },
+      "summary": "The URL is written in the code."
+    },
+    {
+      "id": "redirect-fixed-path",
+      "resembles": "CWE-601",
+      "location": {
+        "file": "main.go",
+        "startLine": 58,
+        "endLine": 58
+      },
+      "summary": "The redirect target is written in the code."
+    },
+    {
+      "id": "xss-escaped",
+      "resembles": "CWE-79",
+      "location": {
+        "file": "main.go",
+        "startLine": 66,
+        "endLine": 66
+      },
+      "summary": "The name is escaped with html.EscapeString."
+    },
+    {
+      "id": "tls-verification-on",
+      "resembles": "CWE-295",
+      "location": {
+        "file": "main.go",
+        "startLine": 74,
+        "endLine": 74
+      },
+      "summary": "Minimum version set, verification left on."
+    },
+    {
+      "id": "retry-jitter",
+      "resembles": "CWE-338",
+      "location": {
+        "file": "main.go",
+        "startLine": 83,
+        "endLine": 83
+      },
+      "summary": "math/rand for retry jitter, not a secret."
+    }
+  ]
+}

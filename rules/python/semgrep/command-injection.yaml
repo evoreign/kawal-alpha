@@ -1,0 +1,70 @@
+rules:
+  - id: python.command-injection.shell-command-from-request-input
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A shell command is built from request input. A value containing a semicolon, a pipe, or a
+      command substitution runs other commands on the server. Pass the program and its arguments
+      as a list without a shell (subprocess.run([...])), and check the values you pass.
+    metadata:
+      title: Shell command built from request input
+      cwe: [CWE-78]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.system($CMD)
+              - pattern: os.popen($CMD, ...)
+              - pattern: subprocess.$FN($CMD, ..., shell=True, ...)
+          - focus-metavariable: $CMD
+    pattern-sanitizers:
+      # shlex.quote makes one safe shell word of the value; a number holds no command.
+      - patterns:
+          - pattern-either:
+              - pattern: shlex.quote(...)
+              - pattern: int(...)
+              - pattern: float(...)
+
+  - id: python.code-injection.eval-of-request-input
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Request input is run as code. An attacker who controls the text can run anything the server
+      can. Do not build code from input: look the behaviour up in a table of allowed names, or
+      read the value as data (json.loads, ast.literal_eval) instead.
+    metadata:
+      title: Code built from request input
+      cwe: [CWE-95]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($CODE, ...)
+              - pattern: exec($CODE, ...)
+              - pattern: compile($CODE, ...)
+          - focus-metavariable: $CODE
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: json.loads(...)
+              - pattern: ast.literal_eval(...)
+              - pattern: int(...)
+              - pattern: float(...)

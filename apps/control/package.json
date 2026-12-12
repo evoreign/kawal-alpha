@@ -1,0 +1,23 @@
+{
+  "name": "@kawal/app-control",
+  "version": "0.0.0",
+  "private": true,
+  "description": "kawal-server: receives GitHub webhooks, runs scans of pull requests in the sandbox, and reports them as check runs.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*",
+    "@kawal/decision": "workspace:*",
+    "@kawal/github": "workspace:*",
+    "@kawal/pipeline": "workspace:*",
+    "@kawal/report": "workspace:*",
+    "@kawal/review-input": "workspace:*",
+    "@kawal/state": "workspace:*",
+    "railway": "catalog:"
+  },
+  "bin": {
+    "kawal-server": "src/main.ts"
+  }
+}

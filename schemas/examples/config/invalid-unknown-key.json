@@ -1,0 +1,1 @@
+{ "version": 1, "analyzers": { "sca": true, "unknown_analyzer": true } }

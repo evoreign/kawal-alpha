@@ -1,0 +1,23 @@
+# Hostile sample code: kept byte-for-byte as written (docs/conventions/testing.md).
+fixtures/
+
+# Rule examples: deliberately vulnerable code whose comments mark lines, kept as written.
+rules/*/semgrep/*
+!rules/*/semgrep/*.yaml
+
+# Generated files
+pnpm-lock.yaml
+**/dist/
+coverage/
+.vitest/
+
+# Third-party research scripts kept as originally written
+tools/research/
+
+# Verbatim license text for the alpha export
+tools/alpha-export/LICENSE.md
+LICENSE.md
+
+# Added by the alpha export (rewritten links change table widths)
+*.md
+**/*.md

@@ -1,0 +1,15 @@
+{
+  "name": "@kawal/facts-diff",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The structural difference between a change's base and head: routes, guards, reachability, taint paths, callers, signatures, dependencies.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/authz": "workspace:*",
+    "@kawal/core": "workspace:*"
+  }
+}

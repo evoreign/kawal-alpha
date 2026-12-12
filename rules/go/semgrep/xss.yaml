@@ -1,0 +1,50 @@
+rules:
+  - id: go.xss.html-from-request-input
+    languages: [go]
+    severity: ERROR
+    message: >-
+      Request input is converted to template.HTML, which tells the template engine not to escape
+      it. A value containing a script tag runs in the visitor's browser. Leave the value as a
+      string so the engine escapes it, or sanitize it with a library built for that first.
+    metadata:
+      title: Request input marked as safe HTML
+      cwe: [CWE-79]
+    mode: taint
+    pattern-sources:
+      # net/http (and chi, gorilla/mux): values of the incoming request, named r, req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $R.URL.Query().Get(...)
+              - pattern: $R.FormValue(...)
+              - pattern: $R.PostFormValue(...)
+              - pattern: $R.Header.Get(...)
+              - pattern: $R.URL.Path
+              - pattern: $R.URL.RawQuery
+              - pattern: mux.Vars($R)
+              - pattern: chi.URLParam($R, ...)
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(?:r|req|request)$
+      # gin: the context, named c or ctx.
+      - patterns:
+          - pattern-either:
+              - pattern: $C.Query(...)
+              - pattern: $C.Param(...)
+              - pattern: $C.PostForm(...)
+              - pattern: $C.GetHeader(...)
+          - metavariable-regex:
+              metavariable: $C
+              regex: ^(?:c|ctx)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: template.HTML($X)
+              - pattern: template.JS($X)
+              - pattern: template.HTMLAttr($X)
+          - focus-metavariable: $X
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: html.EscapeString(...)
+              - pattern: template.HTMLEscapeString(...)
+              - pattern: strconv.Atoi(...)

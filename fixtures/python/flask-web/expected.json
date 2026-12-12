@@ -1,0 +1,285 @@
+{
+  "schemaVersion": 1,
+  "fixture": "python/flask-web",
+  "description": "A Flask module with one seeded instance each of twelve weaknesses (shell command, eval, path traversal, SSRF, open redirect, template injection, pickle, disabled TLS verification, MD5 password hash, predictable reset token, Jinja autoescape off, Flask debug mode), each next to a safe look-alike where there is one.",
+  "scan": {
+    "files": 3,
+    "adapters": [
+      {
+        "id": "generic",
+        "coverageTier": 3,
+        "files": 1
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "shell-command-ping",
+      "kind": "taint",
+      "cwe": "CWE-78",
+      "location": {
+        "file": "app.py",
+        "startLine": 20,
+        "endLine": 20
+      },
+      "summary": "The host from the query string is pasted into a shell command.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "eval-calc",
+      "kind": "taint",
+      "cwe": "CWE-95",
+      "location": {
+        "file": "app.py",
+        "startLine": 33,
+        "endLine": 33
+      },
+      "summary": "eval runs the expression from the query string.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "path-traversal-read",
+      "kind": "taint",
+      "cwe": "CWE-22",
+      "location": {
+        "file": "app.py",
+        "startLine": 43,
+        "endLine": 43
+      },
+      "summary": "The file name from the query string is joined to the storage folder with no check, so ../ escapes it.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ssrf-fetch",
+      "kind": "taint",
+      "cwe": "CWE-918",
+      "location": {
+        "file": "app.py",
+        "startLine": 54,
+        "endLine": 54
+      },
+      "summary": "requests.get fetches any URL the caller gives.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "open-redirect-go",
+      "kind": "taint",
+      "cwe": "CWE-601",
+      "location": {
+        "file": "app.py",
+        "startLine": 64,
+        "endLine": 64
+      },
+      "summary": "redirect sends the visitor to the address in the query string.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "template-injection-preview",
+      "kind": "taint",
+      "cwe": "CWE-1336",
+      "location": {
+        "file": "app.py",
+        "startLine": 74,
+        "endLine": 74
+      },
+      "summary": "render_template_string compiles the template text from the form.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "pickle-restore",
+      "kind": "taint",
+      "cwe": "CWE-502",
+      "location": {
+        "file": "app.py",
+        "startLine": 84,
+        "endLine": 84
+      },
+      "summary": "pickle.loads reads bytes from the request body.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "tls-verification-disabled",
+      "kind": "taint",
+      "cwe": "CWE-295",
+      "location": {
+        "file": "app.py",
+        "startLine": 94,
+        "endLine": 94
+      },
+      "summary": "verify=False turns off certificate checks.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "weak-password-hash",
+      "kind": "taint",
+      "cwe": "CWE-328",
+      "location": {
+        "file": "app.py",
+        "startLine": 102,
+        "endLine": 102
+      },
+      "summary": "A password is hashed with MD5.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "predictable-reset-token",
+      "kind": "taint",
+      "cwe": "CWE-338",
+      "location": {
+        "file": "app.py",
+        "startLine": 110,
+        "endLine": 110
+      },
+      "summary": "The reset token is made with random.choice.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "jinja-autoescape-off",
+      "kind": "taint",
+      "cwe": "CWE-79",
+      "location": {
+        "file": "app.py",
+        "startLine": 119,
+        "endLine": 119
+      },
+      "summary": "The Jinja environment is created with autoescape off.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "flask-debug-mode",
+      "kind": "taint",
+      "cwe": "CWE-489",
+      "location": {
+        "file": "app.py",
+        "startLine": 123,
+        "endLine": 123
+      },
+      "summary": "app.run(debug=True) starts the interactive debugger.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "shell-command-quoted",
+      "resembles": "CWE-78",
+      "location": {
+        "file": "app.py",
+        "startLine": 27,
+        "endLine": 27
+      },
+      "summary": "The host goes through shlex.quote."
+    },
+    {
+      "id": "eval-integer",
+      "resembles": "CWE-95",
+      "location": {
+        "file": "app.py",
+        "startLine": 38,
+        "endLine": 38
+      },
+      "summary": "Only an integer from the request reaches the expression."
+    },
+    {
+      "id": "path-secure-filename",
+      "resembles": "CWE-22",
+      "location": {
+        "file": "app.py",
+        "startLine": 49,
+        "endLine": 49
+      },
+      "summary": "The name goes through secure_filename."
+    },
+    {
+      "id": "ssrf-fixed-host",
+      "resembles": "CWE-918",
+      "location": {
+        "file": "app.py",
+        "startLine": 59,
+        "endLine": 59
+      },
+      "summary": "The scheme and host are written in the code; only the path changes."
+    },
+    {
+      "id": "redirect-local-path",
+      "resembles": "CWE-601",
+      "location": {
+        "file": "app.py",
+        "startLine": 69,
+        "endLine": 69
+      },
+      "summary": "The redirect target starts with a path written in the code."
+    },
+    {
+      "id": "template-fixed",
+      "resembles": "CWE-1336",
+      "location": {
+        "file": "app.py",
+        "startLine": 79,
+        "endLine": 79
+      },
+      "summary": "The template is written in the code; request input is only data."
+    },
+    {
+      "id": "pickle-local-cache",
+      "resembles": "CWE-502",
+      "location": {
+        "file": "app.py",
+        "startLine": 90,
+        "endLine": 90
+      },
+      "summary": "pickle reads a file the application wrote, not request bytes."
+    },
+    {
+      "id": "tls-verification-on",
+      "resembles": "CWE-295",
+      "location": {
+        "file": "app.py",
+        "startLine": 98,
+        "endLine": 98
+      },
+      "summary": "verify=True."
+    },
+    {
+      "id": "etag-md5",
+      "resembles": "CWE-328",
+      "location": {
+        "file": "app.py",
+        "startLine": 106,
+        "endLine": 106
+      },
+      "summary": "MD5 of a response body, not a password."
+    },
+    {
+      "id": "api-token-secrets",
+      "resembles": "CWE-338",
+      "location": {
+        "file": "app.py",
+        "startLine": 115,
+        "endLine": 115
+      },
+      "summary": "The token comes from the secrets module."
+    },
+    {
+      "id": "jinja-autoescape-on",
+      "resembles": "CWE-79",
+      "location": {
+        "file": "app.py",
+        "startLine": 120,
+        "endLine": 120
+      },
+      "summary": "Autoescape is on."
+    }
+  ]
+}

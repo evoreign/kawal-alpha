@@ -1,0 +1,38 @@
+# Which functions of an npm package an advisory is about (FR-REACH-02). A finding for one of these
+# advisories is reachable when the application calls a listed function and a route handler can
+# reach that call. Written by hand from the advisory texts; an advisory not listed here stays
+# "unknown", never "unreachable" (FR-REACH-03). `modules` are the names the code imports; they
+# default to the package name. `symbols: ["*"]` means any use of the package.
+entries:
+  - package: lodash
+    advisories: [CVE-2021-23337]
+    note: Command injection through the template option of _.template.
+    symbols: [template]
+  - package: lodash
+    advisories: [CVE-2020-8203]
+    note: Prototype pollution in zipObjectDeep.
+    symbols: [zipObjectDeep]
+  - package: lodash
+    advisories: [CVE-2019-10744]
+    note: Prototype pollution in defaultsDeep.
+    symbols: [defaultsDeep]
+  - package: lodash
+    advisories: [CVE-2018-16487, CVE-2018-3721]
+    note: Prototype pollution in merge, mergeWith and defaultsDeep.
+    symbols: [merge, mergeWith, defaultsDeep]
+  - package: lodash
+    advisories: [CVE-2020-28500]
+    note: Regular expression denial of service in toNumber, trim and trimEnd.
+    symbols: [toNumber, trim, trimEnd]
+  - package: minimist
+    advisories: [CVE-2020-7598, CVE-2021-44906]
+    note: Prototype pollution when the package is called to parse arguments.
+    symbols: [default]
+  - package: node-serialize
+    advisories: [CVE-2017-5941]
+    note: Code execution when unserialize reads untrusted input.
+    symbols: [unserialize]
+  - package: serialize-javascript
+    advisories: [CVE-2020-7660]
+    note: Code injection through the serialized value.
+    symbols: [default]

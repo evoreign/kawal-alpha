@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/example",
+  "description": "Bad kind.",
+  "scan": { "files": 0, "adapters": [] },
+  "vulnerabilities": [
+    {
+      "id": "x",
+      "kind": "magic",
+      "cwe": "CWE-89",
+      "location": { "file": "a.ts", "startLine": 1, "endLine": 1 },
+      "summary": "x",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": []
+}

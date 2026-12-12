@@ -1,0 +1,13 @@
+{
+  "name": "@kawal/sandbox",
+  "version": "0.0.0",
+  "private": true,
+  "description": "SandboxRuntime: runs one job stage in an isolated, throwaway environment; M0 ships the hardened-Docker runtime.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*"
+  }
+}

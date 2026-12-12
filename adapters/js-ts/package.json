@@ -1,0 +1,16 @@
+{
+  "name": "@kawal/adapter-js-ts",
+  "version": "0.4.0",
+  "private": true,
+  "description": "JavaScript/TypeScript language adapter. M0: LanguageAdapter with detection and the tree-sitter code normalizer.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/core": "workspace:*",
+    "@vscode/tree-sitter-wasm": "catalog:",
+    "yaml": "catalog:"
+  }
+}

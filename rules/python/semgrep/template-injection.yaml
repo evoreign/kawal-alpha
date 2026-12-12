@@ -1,0 +1,30 @@
+rules:
+  - id: python.template-injection.template-from-request-input
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A template engine compiles text that comes from the request. Template languages can run
+      code, so an attacker who writes the template can run commands on the server. Keep templates
+      in files written by your team, and pass request input only as data to fill them.
+    metadata:
+      title: Template compiled from request input
+      cwe: [CWE-1336]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: render_template_string($TEMPLATE, ...)
+              - pattern: flask.render_template_string($TEMPLATE, ...)
+              - pattern: jinja2.Template($TEMPLATE, ...)
+              - pattern: Template($TEMPLATE, ...)
+              - pattern: $ENV.from_string($TEMPLATE, ...)
+          - focus-metavariable: $TEMPLATE

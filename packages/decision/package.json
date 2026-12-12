@@ -1,0 +1,14 @@
+{
+  "name": "@kawal/decision",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The AI review lane and the decision layer: prompt builder, reply parser, mechanical checks, budget, gates, and the review and decision providers behind a transport. No network I/O and no key here.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*",
+    "@kawal/review-input": "workspace:*"
+  }
+}

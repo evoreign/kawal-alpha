@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:config:1",
+  "title": "KawalConfig",
+  "description": "Repository configuration in .kawal.yml (PRD §4.13). Read from the PR's base branch (FR-APP-08).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version"],
+  "properties": {
+    "version": { "const": 1, "description": "Config format version." },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "include": { "$ref": "#/$defs/globList" },
+        "exclude": { "$ref": "#/$defs/globList" }
+      }
+    },
+    "analyzers": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Turn individual analyzers on or off.",
+      "properties": {
+        "sca": { "type": "boolean" },
+        "reachability": { "type": "boolean" },
+        "taint": { "type": "boolean" },
+        "authmap": { "type": "boolean" },
+        "secrets": { "type": "boolean" },
+        "iac": { "type": "boolean" },
+        "supply_chain": { "type": "boolean" },
+        "chains": { "type": "boolean" }
+      }
+    },
+    "decisions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "enum": ["rule", "jev"],
+          "description": "rule (default) or jev, only if the org admin allows it (FR-DEC-07)."
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^jev-[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "Pinned model version such as jev-1.13.0; \"latest\" is rejected (FR-DEC-10)."
+        },
+        "thresholds": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "drop_below": { "$ref": "#/$defs/probability" },
+            "escalate_between": {
+              "type": "array",
+              "description": "Lower and upper confidence bounds for escalation.",
+              "items": { "$ref": "#/$defs/probability" },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Gate policy expressions mapping findings to gate tiers (FR-PRIO-02).",
+      "properties": {
+        "block": { "$ref": "#/$defs/expressionList" },
+        "warn": { "$ref": "#/$defs/expressionList" }
+      }
+    },
+    "budgets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_files_per_pr": { "type": "integer", "minimum": 1 },
+        "max_decisions_per_pr": { "type": "integer", "minimum": 0 },
+        "max_runtime_seconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The prompt-injection check (FR-INJ-01).",
+      "properties": {
+        "exclude": {
+          "$ref": "#/$defs/globList",
+          "description": "Files this check skips, such as docs that quote attack phrases on purpose. Every other analyzer still scans them. Read from the base branch only."
+        }
+      }
+    },
+    "ai": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "false stops the automatic AI review of this repository's pull requests; `/kawal review` still runs it on request. It can only narrow what the server allows, never widen (FR-AI-01, FR-AI-14)."
+        }
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "draft_prs": { "enum": ["full", "deterministic_only", "skip"] },
+        "debounce_seconds": { "type": "integer", "minimum": 0 },
+        "fork_prs": { "$ref": "#/$defs/triggerPolicy" },
+        "first_time_contributors": { "$ref": "#/$defs/triggerPolicy" }
+      }
+    },
+    "merge_queue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeout_seconds": { "type": "integer", "minimum": 1 },
+        "on_timeout": { "enum": ["pass_if_prs_passed", "fail"] }
+      }
+    }
+  },
+  "$defs": {
+    "globList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "expressionList": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "probability": { "type": "number", "minimum": 0, "maximum": 1 },
+    "triggerPolicy": { "enum": ["run", "maintainer_approval"] }
+  }
+}

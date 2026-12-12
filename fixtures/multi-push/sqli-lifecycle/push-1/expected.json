@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "fixture": "multi-push/sqli-lifecycle/push-1",
+  "description": "Push 1: the PR introduces a SQL injection.",
+  "scan": {
+    "files": 3,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 2
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "sqli-orders-status",
+      "kind": "taint",
+      "cwe": "CWE-89",
+      "location": {
+        "file": "src/orders.ts",
+        "startLine": 9,
+        "endLine": 9
+      },
+      "source": {
+        "file": "src/orders.ts",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "summary": "req.query.status is interpolated into SQL.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": []
+}

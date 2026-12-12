@@ -1,0 +1,102 @@
+rules:
+  - id: js-ts.sql-injection.string-built-query
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      This query's SQL text is built by pasting values into a string. If one of them comes from a
+      user, they can rewrite the query. Pass the values as bound query parameters instead.
+    metadata:
+      title: SQL query built from strings
+      cwe: [CWE-89]
+    patterns:
+      - pattern-either:
+          - pattern: $DB.$METHOD(`...${$X}...`, ...)
+          - pattern: $DB.$METHOD("..." + $X, ...)
+          - pattern: $DB.$METHOD($X + "...", ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $SQL = `...${$X}...`;
+                      ...
+                  - pattern-inside: |
+                      $SQL = "..." + $X;
+                      ...
+                  - pattern-inside: |
+                      $SQL = $X + "...";
+                      ...
+              - pattern: $DB.$METHOD($SQL, ...)
+      # Methods that take raw SQL text in common Node.js database clients (pg, mysql2, sqlite,
+      # TypeORM, Sequelize, Knex, Prisma's unsafe variants, postgres.js).
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(?:query|execute|raw|\$queryRawUnsafe|\$executeRawUnsafe|unsafe)$
+      # A pasted-in constant string, such as a column list, can't carry input.
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern: $VALUE
+            - pattern-not: '"..."'
+
+  # SQL assembled from pieces that are not passed straight to a query method: the pieces are
+  # collected and joined, or returned from a helper. Two shapes that are SQL literals in disguise.
+  - id: js-ts.sql-injection.quoted-value-pasted
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A value is wrapped in quotes and pasted into SQL text. A quote inside the value ends the
+      string and the rest becomes SQL. Use a bound parameter (a question-mark placeholder), one per
+      value.
+    metadata:
+      title: Value pasted into SQL between quotes
+      cwe: [CWE-89]
+    pattern-either:
+      # A call to a query method that string-built-query does not cover (all, get, run, exec, ...),
+      # with a template that has ='${...}' (or <, >) in it. The methods that rule covers are left
+      # to it, so one problem is not reported twice.
+      - pattern-regex: '(?is)\.(?:all|get|run|exec|each|prepare|any|one|many|none|oneOrNone|manyOrNone|queryRow|queryRows|selectOne)\s*(?:<[^>(]*>)?\(\s*`[^`]*?\b(?:select|insert|update|delete|where|from|values)\b[^`]*?[=<>]\s*''\$\{'
+      # The list idiom: values.map((v) => `'${v}'`).join(', ') for an IN (...) list.
+      - pattern-regex: '\.map\(\s*\(?\s*\w+\s*\)?\s*=>\s*`[''"]\$\{\s*[\w.]+\s*\}[''"]`\s*\)\s*\.join\('
+
+  - id: js-ts.sql-injection.parameter-in-order-by
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A function pastes one of its own parameters into an ORDER BY or GROUP BY clause, which SQL
+      does not let you bind as a parameter. If any caller passes a value from a request, the
+      caller can write SQL there. Map the value to a column with a fixed list (an object lookup or
+      an allowlist) before it gets here.
+    metadata:
+      title: Function parameter pasted into ORDER BY
+      cwe: [CWE-89]
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              function $F(..., $P, ...) { ... }
+          - pattern-inside: |
+              class $C { $M(..., $P, ...) { ... } }
+          - pattern-inside: |
+              (..., $P, ...) => { ... }
+      - pattern-either:
+          - pattern: '`...${$P}...`'
+          - pattern: '`...${$P || $D}...`'
+          - pattern: '`...${$P ?? $D}...`'
+      - pattern-regex: '(?is)\b(?:order|group)\s+by\s+\$\{'
+
+  - id: js-ts.sql-injection.sort-option-in-order-by-helper
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      A sort or order option from the caller goes straight into a helper that builds the ORDER BY
+      text, and the result is pasted into SQL. If that option comes from a request, the caller can
+      write SQL there. Look the value up in a fixed list of columns first.
+    metadata:
+      title: Sort option pasted into SQL through an ORDER BY helper
+      cwe: [CWE-89]
+    patterns:
+      - pattern: '`...${$HELPER(..., $OPTS.$PROP, ...)}...`'
+      - metavariable-regex:
+          metavariable: $HELPER
+          regex: '^\w*(?:[oO]rder|[sS]ort)\w*$'
+      - metavariable-regex:
+          metavariable: $PROP
+          regex: '^(?:sort|sortBy|sort_by|sortKey|sortField|sortColumn|orderBy|order_by|order|column|field)$'

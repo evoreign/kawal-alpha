@@ -1,0 +1,134 @@
+rules:
+  - id: js-ts.ssrf.request-to-outbound-url
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      An outgoing request's URL comes from request input. An attacker can make the server call
+      internal addresses, such as cloud metadata or admin services. Allow only known hosts, and
+      refuse redirects.
+    metadata:
+      title: Outgoing request to a URL from request input
+      cwe: [CWE-918]
+    mode: taint
+    pattern-sources:
+      # Express (and similar): the incoming request, named req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.params
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.headers
+              - pattern: $REQ.cookies
+              - pattern: $REQ.get(...)
+              - pattern: $REQ.header(...)
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:req|request)$
+      # NestJS: handler parameters filled from the request.
+      - patterns:
+          - pattern-inside: |
+              function $HANDLER(..., @$DECORATOR(...) $PARAM, ...) { ... }
+          - metavariable-regex:
+              metavariable: $DECORATOR
+              regex: ^(?:Param|Query|Body|Headers)$
+          - pattern: $PARAM
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($URL, ...)
+              - pattern: axios($URL, ...)
+              - pattern: got($URL, ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern: axios.$METHOD($URL, ...)
+                      - pattern: got.$METHOD($URL, ...)
+                  - metavariable-regex:
+                      metavariable: $METHOD
+                      regex: ^(?:get|post|put|patch|delete|head|options|request)$
+              - patterns:
+                  - pattern: $HTTP.$METHOD($URL, ...)
+                  - metavariable-regex:
+                      metavariable: $HTTP
+                      regex: ^https?$
+                  - metavariable-regex:
+                      metavariable: $METHOD
+                      regex: ^(?:get|request)$
+          - focus-metavariable: $URL
+    pattern-sanitizers:
+      # A URL whose scheme and host are written in the code, up to the first slash: request input
+      # only changes the path. (Without that slash, "@evil.example" would change the host.)
+      - patterns:
+          - pattern-either:
+              - pattern: '`...`'
+              - pattern: '"..." + $REST'
+          - pattern: $LITERAL
+          - metavariable-regex:
+              metavariable: $LITERAL
+              regex: ^[`'"]https?://[A-Za-z0-9.-]+(?::[0-9]+)?/
+      # A URL is trusted after a check that leaves when its host isn't on an allowlist:
+      # `if (!ALLOWED.has(url.hostname)) return ...;` (or throw), alone or in an || chain. A check
+      # that only logs, or one that goes on either way, doesn't count. And only in a request that
+      # doesn't follow redirects, since an allowed host could redirect anywhere (see the end).
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if ($COND) { ... return ...; }
+                  ...
+              - pattern-inside: |
+                  if ($COND) { ... return; }
+                  ...
+              - pattern-inside: |
+                  if ($COND) { ... throw $ERROR; }
+                  ...
+              - pattern-inside: |
+                  if ($COND) return ...;
+                  ...
+              - pattern-inside: |
+                  if ($COND) return;
+                  ...
+              - pattern-inside: |
+                  if ($COND) throw $ERROR;
+                  ...
+          # The negated check anywhere in the condition, but not under && or ?:, where failing it
+          # doesn't always mean leaving.
+          - metavariable-pattern:
+              metavariable: $COND
+              patterns:
+                - pattern: '!$ALLOW.$CHECK($U.$PART)'
+                - pattern-not-inside: '$LEFT && $RIGHT'
+                - pattern-not-inside: '$TEST ? $THEN : $ELSE'
+                - metavariable-regex:
+                    metavariable: $CHECK
+                    regex: ^(?:has|includes)$
+                - metavariable-regex:
+                    metavariable: $PART
+                    regex: ^(?:hostname|host)$
+          # The request refuses redirects (fetch's redirect "error"; "manual" leaves them to the
+          # code), turns them off (axios, got), or never follows them (Node's http and https).
+          - pattern-either:
+              - pattern-inside: 'fetch($ARG, {..., redirect: "error", ...})'
+              - pattern-inside: 'fetch($ARG, {..., redirect: "manual", ...})'
+              - pattern-inside: 'axios($ARG, {..., maxRedirects: 0, ...})'
+              - pattern-inside: 'axios.$CALL(..., {..., maxRedirects: 0, ...})'
+              - pattern-inside: 'got($ARG, {..., followRedirect: false, ...})'
+              - pattern-inside: 'got.$CALL(..., {..., followRedirect: false, ...})'
+              # Only Node's own modules: look-alikes such as follow-redirects do follow them.
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          import $HTTP from "$MOD";
+                          ...
+                      - pattern-inside: |
+                          import * as $HTTP from "$MOD";
+                          ...
+                      - pattern-inside: |
+                          $HTTP = require("$MOD");
+                          ...
+                  - pattern-inside: $HTTP.$CALL(...)
+                  - metavariable-regex:
+                      metavariable: $MOD
+                      regex: ^(?:node:)?https?$
+                  - metavariable-regex:
+                      metavariable: $CALL
+                      regex: ^(?:get|request)$
+          - pattern: $U

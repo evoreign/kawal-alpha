@@ -1,0 +1,10 @@
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "normalizeSlice",
+  "params": {
+    "path": "src/app.ts",
+    "source": "const a = 1;\n",
+    "range": { "startLine": 1, "endLine": 1 }
+  }
+}

@@ -1,0 +1,146 @@
+# Weaknesses from the Bandit test catalog (https://github.com/PyCQA/bandit, Apache License 2.0, by
+# the PyCQA authors) that Kawal's own rules did not cover, written here as Opengrep patterns. Each
+# rule names the Bandit test it comes from, so a reader can compare. The patterns are ours; the
+# choice of what to look for is Bandit's. See docs/notes/2026-11-04-rule-and-data-licenses.md.
+rules:
+  - id: python.subprocess.shell-with-built-command
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A command is run through a shell and the command text is not a fixed string. If any part of it
+      comes from a user, a semicolon, pipe or command substitution runs other commands. Pass the
+      program and its arguments as a list without shell=True.
+    metadata:
+      title: Shell command that is not a fixed string
+      cwe: [CWE-78]
+      source: bandit B602, B604
+    patterns:
+      - pattern: subprocess.$FN($CMD, ..., shell=True, ...)
+      - pattern-not: subprocess.$FN("...", ..., shell=True, ...)
+      - metavariable-regex:
+          metavariable: $FN
+          regex: ^(?:run|call|check_call|check_output|Popen|getoutput|getstatusoutput)$
+
+  - id: python.tarfile.extract-without-filter
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An archive is extracted without a filter. A member named ../../x or an absolute path writes
+      outside the target folder, and links can point anywhere. Use filter="data" (Python 3.12 and
+      later) or check each member's path before extracting.
+    metadata:
+      title: Archive extracted without a safety filter
+      cwe: [CWE-22]
+      source: bandit B202
+    patterns:
+      - pattern: tarfile.open(...).extractall(...)
+      - pattern-not: tarfile.open(...).extractall(..., filter=..., ...)
+
+  - id: python.paramiko.accepts-unknown-host-keys
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The SSH client accepts any host key it has not seen. Anyone on the network path can pose as the
+      server and read or change the session. Load the known host keys and reject unknown ones.
+    metadata:
+      title: SSH host keys accepted without checking
+      cwe: [CWE-295]
+      source: bandit B507
+    pattern-either:
+      - pattern: $C.set_missing_host_key_policy(paramiko.AutoAddPolicy(...))
+      - pattern: $C.set_missing_host_key_policy(paramiko.WarningPolicy(...))
+      - pattern: $C.set_missing_host_key_policy(AutoAddPolicy(...))
+
+  - id: python.django.sql-built-from-strings
+    languages: [python]
+    severity: ERROR
+    message: >-
+      Django raw SQL (raw(), extra(), RawSQL) is built by pasting values into a string. A value from a
+      user can rewrite the query. Pass values as the params argument instead.
+    metadata:
+      title: Django raw SQL built from strings
+      cwe: [CWE-89]
+      source: bandit B610, B611
+    pattern-either:
+      - pattern: $Q.raw(f"...", ...)
+      - pattern: $Q.raw("..." % $X, ...)
+      - pattern: $Q.raw("...".format(...), ...)
+      - pattern: $Q.raw("..." + $X, ...)
+      - pattern: RawSQL(f"...", ...)
+      - pattern: RawSQL("..." % $X, ...)
+      - pattern: RawSQL("...".format(...), ...)
+      - pattern: RawSQL("..." + $X, ...)
+
+  - id: python.django.mark-safe-of-built-text
+    languages: [python]
+    severity: WARNING
+    message: >-
+      Text built at run time is marked as safe HTML, so Django does not escape it. If any part is a
+      user's value, a script in it runs in the next visitor's browser. Build the HTML with
+      format_html(), which escapes the values you pass.
+    metadata:
+      title: Built text marked as safe HTML
+      cwe: [CWE-79]
+      source: bandit B703, B704
+    pattern-either:
+      - pattern: mark_safe(f"...")
+      - pattern: mark_safe("..." % $X)
+      - pattern: mark_safe("...".format(...))
+      - pattern: mark_safe("..." + $X)
+      - pattern: Markup(f"...")
+      - pattern: Markup("..." % $X)
+      - pattern: Markup("...".format(...))
+      - pattern: Markup("..." + $X)
+
+  - id: python.crypto.rsa-key-too-small
+    languages: [python]
+    severity: WARNING
+    message: >-
+      An RSA key shorter than 2048 bits is generated. Keys of that size can be factored with
+      resources that are within reach. Use at least 2048 bits, preferably 3072.
+    metadata:
+      title: RSA key shorter than 2048 bits
+      cwe: [CWE-326]
+      source: bandit B505
+    patterns:
+      - pattern-either:
+          - pattern: RSA.generate($N, ...)
+          - pattern: rsa.generate_private_key(..., key_size=$N, ...)
+      - metavariable-comparison:
+          metavariable: $N
+          comparison: $N < 2048
+
+  - id: python.ssl.obsolete-protocol
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The code asks for SSL 2, SSL 3, TLS 1.0 or TLS 1.1. All four have known attacks and current
+      clients refuse them. Use ssl.create_default_context(), which picks a safe version.
+    metadata:
+      title: Obsolete SSL or TLS version
+      cwe: [CWE-326, CWE-327]
+      source: bandit B502
+    pattern-either:
+      - pattern: ssl.PROTOCOL_SSLv2
+      - pattern: ssl.PROTOCOL_SSLv3
+      - pattern: ssl.PROTOCOL_TLSv1
+      - pattern: ssl.PROTOCOL_TLSv1_1
+
+  - id: python.os.world-writable-mode
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A file or folder is made writable by every user on the machine. Another account, or a process
+      that was compromised, can change it. Give it the narrowest mode that works, such as 0o640.
+    metadata:
+      title: File mode writable by everyone
+      cwe: [CWE-732]
+      source: bandit B103
+    patterns:
+      - pattern-either:
+          - pattern: os.chmod($PATH, $MODE)
+          - pattern: os.fchmod($FD, $MODE)
+      - metavariable-regex:
+          metavariable: $MODE
+          # The last octal digit is the "other" permission; 2, 3, 6 and 7 include write.
+          regex: ^0o?[0-7]*[2367]$

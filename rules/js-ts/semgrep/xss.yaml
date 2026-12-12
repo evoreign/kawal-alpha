@@ -1,0 +1,61 @@
+rules:
+  - id: js-ts.xss.response-body-from-request-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Request input is written into the response body, which browsers show as a web page when it
+      is sent as text. A value containing a script tag runs in the visitor's browser. Escape it for
+      HTML first, send JSON instead, or render it with a template engine that escapes by default.
+    metadata:
+      title: Request input written into an HTML response
+      cwe: [CWE-79]
+    mode: taint
+    pattern-sources:
+      # Express (and similar): the incoming request, named req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.params
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.headers
+              - pattern: $REQ.cookies
+              - pattern: $REQ.get(...)
+              - pattern: $REQ.header(...)
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:req|request)$
+      # NestJS: handler parameters filled from the request.
+      - patterns:
+          - pattern-inside: |
+              function $HANDLER(..., @$DECORATOR(...) $PARAM, ...) { ... }
+          - metavariable-regex:
+              metavariable: $DECORATOR
+              regex: ^(?:Param|Query|Body|Headers)$
+          - pattern: $PARAM
+    pattern-sinks:
+      # send, write and end put a string in the body as it is. json and render do not: json
+      # sets a JSON content type, and a template engine escapes.
+      - patterns:
+          - pattern-either:
+              - pattern: $RES.send($BODY)
+              - pattern: $RES.write($BODY)
+              - pattern: $RES.end($BODY)
+          - metavariable-regex:
+              metavariable: $RES
+              regex: ^(?:res|response)$
+          - focus-metavariable: $BODY
+    pattern-sanitizers:
+      # Escaping for HTML, or turning the value into a number.
+      - patterns:
+          - pattern-either:
+              - pattern: escapeHtml(...)
+              - pattern: escape(...)
+              - pattern: he.encode(...)
+              - pattern: he.escape(...)
+              - pattern: validator.escape(...)
+              - pattern: sanitizeHtml(...)
+              - pattern: DOMPurify.sanitize(...)
+              - pattern: encodeURIComponent(...)
+              - pattern: Number(...)
+              - pattern: parseInt(...)
+              - pattern: parseFloat(...)

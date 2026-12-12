@@ -1,0 +1,16 @@
+# Kawal's own review config. Read from the base branch only (FR-APP-08), so a pull request cannot
+# add itself to this list. Files listed here are not scanned and are not in the AI review input.
+version: 1
+paths:
+  exclude:
+    # Hostile sample apps: vulnerable and steering on purpose, never run.
+    - fixtures/attacks/**
+    - fixtures/js-ts/prompt-injection/**
+injection:
+  # Docs that quote steering phrases on purpose to describe the check (FR-INJ-01). Only the
+  # prompt-injection check skips them; secrets and the AI review's context still read them.
+  exclude:
+    - docs/PRD.md
+    - docs/EVALUATION.md
+    - docs/SECURITY.md
+    - packages/injection/README.md

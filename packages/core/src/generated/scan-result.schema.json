@@ -1,0 +1,822 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:scan-result:1",
+  "title": "ScanResult",
+  "description": "The output of one scan: findings plus the metadata needed to reproduce them (ARCHITECTURE §4.3). It holds no timestamps or machine-specific paths, so the same snapshot, config, and Kawal version give byte-identical results. Timings and IDs belong in logs and service records.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kawalVersion", "config", "files", "adapters", "findings"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kawalVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "config": {
+      "title": "ScanConfigInfo",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "hash"],
+      "properties": {
+        "source": {
+          "description": "Repository-relative config file, or null when defaults were used.",
+          "type": ["string", "null"]
+        },
+        "hash": {
+          "description": "SHA-256 of the validated config's canonical JSON.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "advisorySnapshotId": {
+      "description": "The advisory snapshot dependency findings were matched against (ARCHITECTURE §4.3), or null when no snapshot was available and dependency matching was skipped.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "files": {
+      "description": "Number of files in scope after paths.include and paths.exclude.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "delta": {
+      "title": "ScanDelta",
+      "description": "Present when only a change was scanned (kawal scan --base): files counts only the changed files in scope, and each finding is new unless its fingerprint is also found in the same files at the merge base (baseline).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mergeBase"],
+      "properties": {
+        "mergeBase": {
+          "description": "The commit the change is measured from.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$"
+        }
+      }
+    },
+    "notAnalyzed": {
+      "title": "ScanNotAnalyzed",
+      "description": "Changed files in scope that the code checks did not read. Absent when there are none. `generated` files matched the built-in generated-file patterns (minified bundles) and were read by the secrets check only. `vendored` files are changed files in a folder of installed dependencies and were read by no check. `too-large` files are changed source files over the size limit (1,000,000 bytes) that the code checks (taint rules) would have read, so they were not analyzed: unlike the other two, the scan is incomplete without them. A file of a kind no rule targets (data, binaries, lockfiles) is never listed for size. `generated` and `vendored` files are not counted in `files`; `too-large` files are.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["counts", "files"],
+      "properties": {
+        "counts": {
+          "description": "How many files per reason, including those not listed in `files`.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "generated": { "type": "integer", "minimum": 1 },
+            "vendored": { "type": "integer", "minimum": 1 },
+            "too-large": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "files": {
+          "description": "The first 100 files: `too-large` files first, then the others, each group sorted by path by code unit. A path that is not a valid repository path is counted in `counts` only.",
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "reason"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024,
+                "pattern": "^[^\\\\]*$"
+              },
+              "reason": { "enum": ["generated", "vendored", "too-large"] }
+            }
+          }
+        }
+      }
+    },
+    "adapters": {
+      "description": "Adapters that owned files, sorted by id.",
+      "type": "array",
+      "items": {
+        "title": "ScanAdapterInfo",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "version", "protocolVersion", "coverageTier", "files", "ecosystems"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "protocolVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "coverageTier": {
+            "description": "Tier claimed from the adapter's providers (ARCHITECTURE §7.2).",
+            "enum": [1, 2, 3]
+          },
+          "files": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "ecosystems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "analyzers": {
+      "description": "What this scan checked, and what it did not (the coverage statement), sorted by id. \"skipped\" means the analyzer could not run here (e.g. no advisory snapshot, or a tool that exists only in the sandbox image); \"failed\" means it ran and broke, so its findings are missing.",
+      "type": "array",
+      "items": {
+        "title": "ScanAnalyzerInfo",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "tool": {
+            "description": "The third-party tool behind it, if any, e.g. gitleaks.",
+            "type": "string",
+            "minLength": 1
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ruleset": {
+            "description": "The version of Kawal's rules the tool ran: the SHA-256 (hex) of the rule files, so any rule change changes it (FR-UX-11).",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "status": {
+            "enum": ["ran", "skipped", "failed"]
+          },
+          "reason": {
+            "description": "Why it was skipped or failed.",
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "facts": {
+      "title": "ScanFacts",
+      "description": "What the scan learned about the code, apart from what it found wrong: the structure later checks (and any reader of the result) can use. Present only when an adapter reported some.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "routes": {
+          "description": "The web routes of the files in scope with the guards on each (FR-AUTH-01), sorted by file, line, and method.",
+          "type": "array",
+          "items": {
+            "title": "RouteFact",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "framework",
+              "method",
+              "path",
+              "file",
+              "startLine",
+              "endLine",
+              "group",
+              "guards",
+              "public"
+            ],
+            "properties": {
+              "framework": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "method": {
+                "type": "string",
+                "pattern": "^[A-Z]{1,16}$"
+              },
+              "path": {
+                "description": "The route's own path as written; NestJS joins the controller's.",
+                "type": "string",
+                "maxLength": 512
+              },
+              "file": {
+                "type": "string",
+                "minLength": 1
+              },
+              "startLine": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "endLine": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "group": {
+                "description": "The router or controller the route belongs to: file plus name.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "guards": {
+                "description": "Guards on the route as written, sorted and unique.",
+                "type": "array",
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              },
+              "public": {
+                "type": "boolean"
+              },
+              "handler": {
+                "description": "The handler as written, when the route names one (Go).",
+                "type": "string",
+                "maxLength": 256
+              }
+            }
+          }
+        },
+        "callGraph": {
+          "title": "CallGraphFact",
+          "description": "Who calls whom in the files in scope (FR-REACH-01): the functions, the calls between them that could be resolved without type information, and the route handlers. A missing call means unknown, not that there is none. When the graph is large it is cut (functions reachable from a route handler are kept first) and truncated is true.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["truncated", "functions", "calls", "entries"],
+          "properties": {
+            "truncated": {
+              "type": "boolean"
+            },
+            "functions": {
+              "type": "array",
+              "items": {
+                "title": "FunctionFact",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "file", "name", "startLine", "endLine"],
+                "properties": {
+                  "id": {
+                    "description": "File, line, and column of the start of the function.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1100
+                  },
+                  "file": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "description": "As written; Class.method for a method.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "startLine": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "endLine": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "params": {
+                    "description": "Parameter names in order, when the adapter records them (FR-DIFF-04).",
+                    "type": "array",
+                    "maxItems": 64,
+                    "items": {
+                      "description": "Empty for a parameter that is not a plain name (a destructuring pattern).",
+                      "type": "string",
+                      "maxLength": 256
+                    }
+                  }
+                }
+              }
+            },
+            "calls": {
+              "description": "Caller to callee function IDs, sorted.",
+              "type": "array",
+              "items": {
+                "title": "CallFact",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from", "to"],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1100
+                  },
+                  "to": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1100
+                  }
+                }
+              }
+            },
+            "entries": {
+              "description": "The function each web route runs.",
+              "type": "array",
+              "items": {
+                "title": "EntryPointFact",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["function", "method", "path", "guards", "public"],
+                "properties": {
+                  "function": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1100
+                  },
+                  "method": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{1,16}$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "maxLength": 512
+                  },
+                  "guards": {
+                    "type": "array",
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "public": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            },
+            "externals": {
+              "description": "Calls from the application into packages it imports, once per function, package and function used (what the application uses of its dependencies).",
+              "type": "array",
+              "items": {
+                "title": "ExternalCallFact",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["from", "module", "symbol"],
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1100
+                  },
+                  "module": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "symbol": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                }
+              }
+            }
+          }
+        },
+        "dependencies": {
+          "title": "DependencyFacts",
+          "description": "The packages the files in scope install, resolved from lockfiles and exact pins (FR-DIFF-05). Sorted by ecosystem, name and version. When there are more than the limit, truncated is true and the rest are left out.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["truncated", "packages"],
+          "properties": {
+            "truncated": {
+              "type": "boolean"
+            },
+            "packages": {
+              "type": "array",
+              "items": {
+                "title": "DependencyFact",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ecosystem", "name", "version", "direct"],
+                "properties": {
+                  "ecosystem": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  },
+                  "direct": {
+                    "description": "Declared by the project itself rather than pulled in by another package.",
+                    "type": "boolean"
+                  },
+                  "scope": {
+                    "description": "dev when only development dependencies lead to it; absent when the lockfile does not say.",
+                    "enum": ["prod", "dev"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "structure": {
+          "title": "StructureFacts",
+          "description": "How much of the repository the structure pass read (ADR-019 step 1). Present only when a change scan ran with --scope repository: the adapters read every file in scope for routes, the call graph and imports, from the structure cache where they could. It changes no finding.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "files", "parsedFiles", "cachedFiles", "millis"],
+          "properties": {
+            "scope": { "const": "repository" },
+            "files": {
+              "description": "Files in scope that an adapter read for structure.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "parsedFiles": {
+              "description": "Files parsed in this scan, because no valid cache entry existed.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "cachedFiles": {
+              "description": "Files whose structure came entirely from the cache.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "millis": {
+              "description": "Wall-clock time of the structure pass.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "reviewContext": {
+          "title": "ReviewContextFacts",
+          "description": "Unchanged text the AI review may read next to the diff (FR-AI-12): paragraphs of documentation that name what the change touched, and the unchanged callers and callees of the changed functions. Present only when the scan was asked for it (--review-context). Every file whose text is here went through the secrets scan in the same stage and its secret lines were replaced; if that scan could not run, no text is here and skipped says why. Consumed by the control plane's review input and removed from the printed result.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["docs", "code", "scannedFiles"],
+          "properties": {
+            "docs": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "title": "ContextDoc",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file", "startLine", "endLine", "text"],
+                "properties": {
+                  "file": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                  "startLine": { "type": "integer", "minimum": 1 },
+                  "endLine": { "type": "integer", "minimum": 1 },
+                  "text": { "type": "string", "maxLength": 8192 }
+                }
+              }
+            },
+            "code": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "title": "ContextCode",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file", "name", "role", "reason", "startLine", "endLine", "text"],
+                "properties": {
+                  "file": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+                  "role": { "enum": ["caller", "callee"] },
+                  "reason": { "type": "string", "minLength": 1, "maxLength": 1024 },
+                  "startLine": { "type": "integer", "minimum": 1 },
+                  "endLine": { "type": "integer", "minimum": 1 },
+                  "text": { "type": "string", "maxLength": 8192 }
+                }
+              }
+            },
+            "scannedFiles": {
+              "description": "How many files went through the secrets scan for this block.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "skipped": {
+              "description": "Why no documentation or code text is here, when the context could not be built safely.",
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        },
+        "repoMap": {
+          "title": "RepoMap",
+          "description": "A short map of the scanned code (FR-MAP-01): where the code is, which functions many others call, where findings sit, and the main dependencies. It describes the files in scope, so in a change scan it covers the changed files only (scope says which).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["scope", "modules", "hubs", "sinks", "dependencies"],
+          "properties": {
+            "scope": {
+              "enum": ["all_files", "changed_files"]
+            },
+            "modules": {
+              "description": "Directories at most two levels deep, largest first; ties by path. At most 30.",
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "title": "RepoMapModule",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "files", "functions", "routes", "unguardedRoutes"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 },
+                  "files": { "type": "integer", "minimum": 0 },
+                  "functions": { "type": "integer", "minimum": 0 },
+                  "routes": { "type": "integer", "minimum": 0 },
+                  "unguardedRoutes": {
+                    "description": "Routes with no guard that are not marked public.",
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "hubs": {
+              "description": "Functions with the most distinct callers, at most 10. Callers are counted in the scanned files only.",
+              "type": "array",
+              "maxItems": 10,
+              "items": {
+                "title": "RepoMapHub",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["function", "name", "file", "line", "callers"],
+                "properties": {
+                  "function": { "type": "string", "minLength": 1, "maxLength": 1100 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+                  "file": { "type": "string", "minLength": 1 },
+                  "line": { "type": "integer", "minimum": 1 },
+                  "callers": { "type": "integer", "minimum": 1 }
+                }
+              }
+            },
+            "sinks": {
+              "description": "Code findings that carry a source-to-sink path, worst tier first, at most 20.",
+              "type": "array",
+              "maxItems": 20,
+              "items": {
+                "title": "RepoMapSink",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["file", "line", "title", "tier"],
+                "properties": {
+                  "file": { "type": "string", "minLength": 1 },
+                  "line": { "type": "integer", "minimum": 1 },
+                  "title": { "type": "string", "maxLength": 300 },
+                  "tier": { "enum": ["block", "warn", "info"] }
+                }
+              }
+            },
+            "dependencies": {
+              "description": "Direct production dependencies, at most 30.",
+              "type": "array",
+              "maxItems": 30,
+              "items": {
+                "title": "RepoMapDependency",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ecosystem", "name", "version"],
+                "properties": {
+                  "ecosystem": { "type": "string", "minLength": 1, "maxLength": 64 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 512 },
+                  "version": { "type": "string", "minLength": 1, "maxLength": 256 }
+                }
+              }
+            }
+          }
+        },
+        "risk": {
+          "title": "RiskFacts",
+          "description": "Where a reviewer's attention should go first (FR-RISK-01): the changed functions ranked by a score that is exactly the sum of the listed signals, and the files ranked by the sum of their functions' scores. Present only in a change scan.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["lineRangesKnown", "truncated", "functions", "areas"],
+          "properties": {
+            "lineRangesKnown": {
+              "description": "False when the changed line ranges were not available: then every function in a changed file counts as changed.",
+              "type": "boolean"
+            },
+            "truncated": {
+              "description": "True when more functions had a score than the limit; the lowest are left out.",
+              "type": "boolean"
+            },
+            "functions": {
+              "description": "Highest score first; ties by file and line.",
+              "type": "array",
+              "items": {
+                "title": "RiskFunction",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "function",
+                  "name",
+                  "file",
+                  "startLine",
+                  "endLine",
+                  "score",
+                  "signals"
+                ],
+                "properties": {
+                  "function": {
+                    "description": "The function ID in the call graph.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1100
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "file": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "startLine": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "endLine": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "score": {
+                    "description": "The sum of the points of the signals.",
+                    "type": "integer"
+                  },
+                  "signals": {
+                    "type": "array",
+                    "items": {
+                      "title": "RiskSignal",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["name", "points", "detail"],
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "route_reachable",
+                            "public_route",
+                            "has_finding",
+                            "taint_sink_here",
+                            "fan_in",
+                            "facts_diff",
+                            "hygiene_discount"
+                          ]
+                        },
+                        "points": {
+                          "type": "integer"
+                        },
+                        "detail": {
+                          "description": "One line, written by code from the facts.",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "areas": {
+              "description": "Files, highest total first; ties by path.",
+              "type": "array",
+              "items": {
+                "title": "RiskArea",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "score", "reasons"],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "score": {
+                    "type": "integer"
+                  },
+                  "reasons": {
+                    "description": "The details of the signals that weigh most in this file.",
+                    "type": "array",
+                    "maxItems": 5,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 1000
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "diff": {
+          "title": "FactsDiff",
+          "description": "What changed in the structure between the merge base and this version (FR-DIFF-01): routes, guards, reachability, taint paths, callers, signatures and dependencies. Present only in a change scan. Both sides cover only the files the change touched, so an entry never claims more than that.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["truncated", "entries"],
+          "properties": {
+            "truncated": {
+              "description": "True when there were more entries than the limit; the rest are left out.",
+              "type": "boolean"
+            },
+            "entries": {
+              "description": "Sorted by kind, then subject.",
+              "type": "array",
+              "items": {
+                "title": "FactsDiffEntry",
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["id", "kind", "subject", "detail"],
+                "properties": {
+                  "id": {
+                    "description": "FD- and a hash of the kind and subject: stable while the same change is described.",
+                    "type": "string",
+                    "pattern": "^FD-[0-9a-f]{10}$"
+                  },
+                  "kind": {
+                    "enum": [
+                      "route_added",
+                      "route_removed",
+                      "guard_removed",
+                      "guard_added",
+                      "route_made_public",
+                      "newly_reachable",
+                      "taint_path_added",
+                      "callers_changed",
+                      "signature_changed",
+                      "dependency_added",
+                      "dependency_removed",
+                      "dependency_version_changed"
+                    ]
+                  },
+                  "subject": {
+                    "description": "What changed: a route (METHOD /path), a function (name in file), or a package.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1200
+                  },
+                  "detail": {
+                    "description": "One line, written by code from the facts.",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 2000
+                  },
+                  "file": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "before": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "after": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "findingFingerprint": {
+                    "description": "The finding that reports the same thing, when there is one (a lost guard, a new taint path), so a reader does not count it twice.",
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "description": "Sorted by fingerprint.",
+      "type": "array",
+      "items": {
+        "$ref": "urn:kawal:schema:finding:1"
+      },
+      "tsType": "import('./finding.ts').Finding[]"
+    }
+  }
+}

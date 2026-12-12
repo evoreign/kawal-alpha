@@ -1,0 +1,16 @@
+{
+  "name": "@kawal/adapter-generic",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Generic adapter: Tier 3 coverage for languages without a dedicated adapter (Python, Go, Terraform), with dependency resolution.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/advisories": "workspace:*",
+    "@kawal/core": "workspace:*",
+    "@vscode/tree-sitter-wasm": "catalog:"
+  }
+}

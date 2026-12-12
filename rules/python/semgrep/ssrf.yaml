@@ -1,0 +1,44 @@
+rules:
+  - id: python.ssrf.request-to-outbound-url
+    languages: [python]
+    severity: ERROR
+    message: >-
+      An outgoing request's URL comes from request input. An attacker can make the server call
+      internal addresses, such as cloud metadata or admin services. Allow only known hosts, and
+      refuse redirects.
+    metadata:
+      title: Outgoing request to a URL from request input
+      cwe: [CWE-918]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.get($URL, ...)
+              - pattern: requests.post($URL, ...)
+              - pattern: requests.put($URL, ...)
+              - pattern: requests.delete($URL, ...)
+              - pattern: requests.head($URL, ...)
+              - pattern: requests.request($METHOD, $URL, ...)
+              - pattern: urllib.request.urlopen($URL, ...)
+              - pattern: urlopen($URL, ...)
+              - pattern: httpx.get($URL, ...)
+              - pattern: httpx.post($URL, ...)
+          - focus-metavariable: $URL
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: f"..."
+              - pattern: '"..." + $REST'
+          - pattern: $LITERAL
+          - metavariable-regex:
+              metavariable: $LITERAL
+              regex: ^f?["']https?://[A-Za-z0-9.-]+(?::[0-9]+)?/

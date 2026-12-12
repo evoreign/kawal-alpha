@@ -1,0 +1,15 @@
+{
+  "name": "@kawal/reachability",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Language-neutral reachability over the call graph: which route handlers can reach a finding, and what that does to its score.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/core": "workspace:*",
+    "yaml": "catalog:"
+  }
+}

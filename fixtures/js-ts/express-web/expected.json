@@ -1,0 +1,259 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/express-web",
+  "description": "An Express module with one seeded instance each of ten more web weaknesses (open redirect, reflected XSS, code injection, NoSQL injection, prototype pollution, template injection, disabled TLS verification, CORS with credentials for any origin, MD5 password hash, predictable reset token), each next to a safe look-alike.",
+  "scan": {
+    "files": 3,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 1
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "open-redirect-next",
+      "kind": "taint",
+      "cwe": "CWE-601",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 23,
+        "endLine": 23
+      },
+      "summary": "res.redirect takes the next address from req.query, so a link on this site can send people anywhere.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "reflected-xss-hello",
+      "kind": "taint",
+      "cwe": "CWE-79",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 35,
+        "endLine": 35
+      },
+      "summary": "req.query.name is written into an HTML response unescaped.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "eval-calc",
+      "kind": "taint",
+      "cwe": "CWE-95",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 43,
+        "endLine": 43
+      },
+      "summary": "eval runs the expression from req.body.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "nosql-login",
+      "kind": "taint",
+      "cwe": "CWE-943",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 53,
+        "endLine": 53
+      },
+      "summary": "req.body fields go straight into findOne, so {\"$ne\": \"\"} matches any account.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "prototype-pollution-settings",
+      "kind": "taint",
+      "cwe": "CWE-1321",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 63,
+        "endLine": 63
+      },
+      "summary": "_.merge copies req.body, including a __proto__ key, into a new object.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "template-injection-preview",
+      "kind": "taint",
+      "cwe": "CWE-1336",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 71,
+        "endLine": 71
+      },
+      "summary": "_.template compiles the template text from req.body.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "tls-verification-disabled",
+      "kind": "taint",
+      "cwe": "CWE-295",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 19,
+        "endLine": 19
+      },
+      "summary": "rejectUnauthorized: false turns off certificate checks for the agent.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "cors-any-origin-credentials",
+      "kind": "taint",
+      "cwe": "CWE-942",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 16,
+        "endLine": 16
+      },
+      "summary": "origin: true with credentials: true lets every website call with the visitor's cookies.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "weak-password-hash",
+      "kind": "taint",
+      "cwe": "CWE-328",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 79,
+        "endLine": 79
+      },
+      "summary": "A password is hashed with MD5.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "predictable-reset-token",
+      "kind": "taint",
+      "cwe": "CWE-338",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 87,
+        "endLine": 87
+      },
+      "summary": "The reset token is made from Math.random().",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "cors-listed-origin",
+      "resembles": "CWE-942",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 17,
+        "endLine": 17
+      },
+      "summary": "Credentials are allowed only for a listed origin."
+    },
+    {
+      "id": "tls-verification-on",
+      "resembles": "CWE-295",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 20,
+        "endLine": 20
+      },
+      "summary": "rejectUnauthorized is true."
+    },
+    {
+      "id": "redirect-host-allowlisted",
+      "resembles": "CWE-601",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 31,
+        "endLine": 31
+      },
+      "summary": "The address is redirected to only after its host passed the allowlist."
+    },
+    {
+      "id": "xss-escaped",
+      "resembles": "CWE-79",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 39,
+        "endLine": 39
+      },
+      "summary": "The name is escaped for HTML."
+    },
+    {
+      "id": "calc-lookup-table",
+      "resembles": "CWE-95",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 49,
+        "endLine": 49
+      },
+      "summary": "The operation is looked up in a table of functions; the number is converted first."
+    },
+    {
+      "id": "nosql-string-cast",
+      "resembles": "CWE-943",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 58,
+        "endLine": 58
+      },
+      "summary": "The name is converted to a string, so no operator object can get in."
+    },
+    {
+      "id": "settings-picked-fields",
+      "resembles": "CWE-1321",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 67,
+        "endLine": 67
+      },
+      "summary": "Only the theme field is copied from the body."
+    },
+    {
+      "id": "template-fixed",
+      "resembles": "CWE-1336",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 75,
+        "endLine": 75
+      },
+      "summary": "The template is written in the code; request input is only data."
+    },
+    {
+      "id": "etag-md5",
+      "resembles": "CWE-328",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 83,
+        "endLine": 83
+      },
+      "summary": "MD5 of a response body for an ETag, not a password."
+    },
+    {
+      "id": "jitter-math-random",
+      "resembles": "CWE-338",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 92,
+        "endLine": 92
+      },
+      "summary": "Math.random for retry jitter, not a secret."
+    },
+    {
+      "id": "notes-fixed-query",
+      "resembles": "CWE-943",
+      "location": {
+        "file": "src/routes.ts",
+        "startLine": 97,
+        "endLine": 97
+      },
+      "summary": "The query is written in the code."
+    }
+  ]
+}

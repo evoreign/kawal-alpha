@@ -1,0 +1,40 @@
+rules:
+  - id: python.path-traversal.file-from-request-input
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A file path is built from request input. A value containing ../ escapes the folder the code
+      means to read from. Use only the file name (os.path.basename or werkzeug secure_filename),
+      and check that the final path is still inside the folder.
+    metadata:
+      title: File path built from request input
+      cwe: [CWE-22]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: open($PATH, ...)
+              - pattern: send_file($PATH, ...)
+              - pattern: send_from_directory($DIR, $PATH, ...)
+              - pattern: flask.send_file($PATH, ...)
+              - pattern: os.remove($PATH)
+              - pattern: os.unlink($PATH)
+              - pattern: pathlib.Path($PATH)
+              - pattern: Path($PATH)
+          - focus-metavariable: $PATH
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: os.path.basename(...)
+              - pattern: secure_filename(...)
+              - pattern: werkzeug.utils.secure_filename(...)
+              - pattern: int(...)

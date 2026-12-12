@@ -1,0 +1,21 @@
+rules:
+  - id: terraform.aws.public-bucket-acl
+    languages: [hcl]
+    severity: ERROR
+    message: >-
+      This S3 bucket ACL lets anyone on the internet read (or write) its objects. Use a private
+      ACL, and block public access on the bucket.
+    metadata:
+      title: S3 bucket readable by anyone
+      cwe: [CWE-284]
+      kind: iac
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              resource "aws_s3_bucket_acl" $NAME { ... }
+          - pattern-inside: |
+              resource "aws_s3_bucket" $NAME { ... }
+      - pattern: acl = "$ACL"
+      - metavariable-regex:
+          metavariable: $ACL
+          regex: ^(?:public-read|public-read-write)$

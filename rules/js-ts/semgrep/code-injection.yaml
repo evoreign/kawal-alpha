@@ -1,0 +1,53 @@
+rules:
+  - id: js-ts.code-injection.eval-of-request-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Request input is run as code. An attacker who controls the text can run anything the server
+      can. Do not build code from input: look the behaviour up in a table of allowed names, or
+      parse the value as data (JSON.parse) instead.
+    metadata:
+      title: Code built from request input
+      cwe: [CWE-95]
+    mode: taint
+    pattern-sources:
+      # Express (and similar): the incoming request, named req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.params
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.headers
+              - pattern: $REQ.cookies
+              - pattern: $REQ.get(...)
+              - pattern: $REQ.header(...)
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:req|request)$
+      # NestJS: handler parameters filled from the request.
+      - patterns:
+          - pattern-inside: |
+              function $HANDLER(..., @$DECORATOR(...) $PARAM, ...) { ... }
+          - metavariable-regex:
+              metavariable: $DECORATOR
+              regex: ^(?:Param|Query|Body|Headers)$
+          - pattern: $PARAM
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: eval($CODE)
+              - pattern: new Function(..., $CODE)
+              - pattern: Function(..., $CODE)
+              - pattern: vm.runInNewContext($CODE, ...)
+              - pattern: vm.runInThisContext($CODE, ...)
+              - pattern: vm.runInContext($CODE, ...)
+              - pattern: new vm.Script($CODE, ...)
+          - focus-metavariable: $CODE
+    pattern-sanitizers:
+      # JSON.parse reads data, not code; a number cannot hold code.
+      - patterns:
+          - pattern-either:
+              - pattern: JSON.parse(...)
+              - pattern: Number(...)
+              - pattern: parseInt(...)
+              - pattern: parseFloat(...)

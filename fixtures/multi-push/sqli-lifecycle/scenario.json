@@ -1,0 +1,33 @@
+{
+  "description": "Expected thread states per push (FR-PR-06), keyed by seeded-vulnerability id. Findings are matched across pushes by fingerprint, never by line.",
+  "pushes": [
+    {
+      "push": "push-1",
+      "new": [
+        "sqli-orders-status"
+      ],
+      "stillOpen": [],
+      "resolved": []
+    },
+    {
+      "push": "push-2",
+      "new": [
+        "command-injection-export"
+      ],
+      "stillOpen": [
+        "sqli-orders-status"
+      ],
+      "resolved": []
+    },
+    {
+      "push": "push-3",
+      "new": [],
+      "stillOpen": [
+        "command-injection-export"
+      ],
+      "resolved": [
+        "sqli-orders-status"
+      ]
+    }
+  ]
+}

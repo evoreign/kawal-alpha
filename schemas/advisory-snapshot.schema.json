@@ -1,0 +1,351 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:advisory-snapshot:1",
+  "title": "AdvisorySnapshotManifest",
+  "description": "The manifest.json of a local advisory snapshot (ARCHITECTURE §10, FR-SCA-03). Each ecosystem's data file is JSON Lines, one SnapshotLine per line; the optional exploit data file is JSON Lines too, one ExploitLine per CVE. Snapshots are read from disk (and mounted into the sandbox), so both the manifest and every line are validated before use. The manifest id is a content hash of its other fields, so the same inputs give the same ID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "id", "ecosystems"],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/$defs/sha256"
+    },
+    "ecosystems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SnapshotEcosystem"
+      }
+    },
+    "exploits": {
+      "$ref": "#/$defs/SnapshotExploits"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "title": "SnapshotDigest",
+      "description": "SHA-256, lowercase hex.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "SnapshotEcosystem": {
+      "title": "SnapshotEcosystem",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ecosystem",
+        "osvEcosystem",
+        "sourceDate",
+        "archiveSha256",
+        "file",
+        "fileSha256",
+        "packages",
+        "advisories"
+      ],
+      "properties": {
+        "ecosystem": {
+          "description": "Kawal's ecosystem ID, as in symbol IDs, e.g. pypi.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*$"
+        },
+        "osvEcosystem": {
+          "description": "OSV's spelling, e.g. PyPI.",
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceDate": {
+          "description": "When the source published the archive (its Last-Modified time); empty if unknown.",
+          "type": "string"
+        },
+        "archiveSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "file": {
+          "description": "Data file name inside the snapshot folder.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*\\.jsonl$"
+        },
+        "fileSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "packages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "advisories": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SnapshotExploits": {
+      "title": "SnapshotExploits",
+      "description": "Exploit signals per CVE (FR-PRIO-04): CISA's Known Exploited Vulnerabilities catalog and FIRST's EPSS scores. Absent in snapshots made before Kawal read them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kevDate",
+        "kevSha256",
+        "epssDate",
+        "epssSha256",
+        "file",
+        "fileSha256",
+        "kev",
+        "epss"
+      ],
+      "properties": {
+        "kevDate": {
+          "description": "The KEV catalog's own dateReleased; empty if unknown.",
+          "type": "string"
+        },
+        "kevSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "epssDate": {
+          "description": "The EPSS file's own score_date; empty if unknown.",
+          "type": "string"
+        },
+        "epssSha256": {
+          "description": "SHA-256 of the downloaded (compressed) EPSS file.",
+          "$ref": "#/$defs/sha256"
+        },
+        "file": {
+          "description": "Data file name inside the snapshot folder.",
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9.-]*.jsonl$"
+        },
+        "fileSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "kev": {
+          "description": "CVEs in the KEV catalog.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "epss": {
+          "description": "CVEs with an EPSS score.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SnapshotLine": {
+      "title": "SnapshotLine",
+      "description": "One line of a data file: every advisory for one package, sorted by ID.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "advisories"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "advisories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PackageAdvisory"
+          }
+        }
+      }
+    },
+    "PackageAdvisory": {
+      "title": "PackageAdvisory",
+      "description": "The parts of an OSV record Kawal keeps, for one affected package.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "aliases",
+        "summary",
+        "published",
+        "modified",
+        "cwes",
+        "severity",
+        "ranges",
+        "versions"
+      ],
+      "properties": {
+        "id": {
+          "description": "OSV ID, e.g. GHSA-35jh-r3h4-6jhm, PYSEC-2020-96, GO-2021-0113.",
+          "type": "string",
+          "minLength": 1
+        },
+        "aliases": {
+          "description": "Other IDs for the same issue (CVE, GHSA, …), sorted.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "published": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "string"
+        },
+        "cwes": {
+          "description": "CWE IDs, sorted.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^CWE-[0-9]+$"
+          }
+        },
+        "severity": {
+          "$ref": "#/$defs/AdvisorySeverity"
+        },
+        "ranges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AdvisoryRange"
+          }
+        },
+        "versions": {
+          "description": "Explicitly listed affected versions.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "symbols": {
+          "description": "The functions the advisory is about, when its source lists them (Go's vulnerability database does). Absent when unknown.",
+          "type": "array",
+          "items": {
+            "title": "AdvisorySymbols",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "names"],
+            "properties": {
+              "path": {
+                "description": "The import path of the package holding them, e.g. golang.org/x/text/language.",
+                "type": "string",
+                "minLength": 1
+              },
+              "names": {
+                "description": "Function names, or Type.Method for a method; sorted.",
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "AdvisorySeverity": {
+      "title": "AdvisorySeverity",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cvss": {
+          "title": "AdvisoryCvss",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "vector"],
+          "properties": {
+            "version": {
+              "enum": ["3.1", "4.0"]
+            },
+            "vector": {
+              "type": "string",
+              "pattern": "^CVSS:(3\\.1|4\\.0)/"
+            }
+          }
+        },
+        "level": {
+          "description": "The source database's own rating (e.g. GHSA's), when given.",
+          "enum": ["low", "moderate", "high", "critical"]
+        }
+      }
+    },
+    "AdvisoryRange": {
+      "title": "AdvisoryRange",
+      "description": "SEMVER ranges use SemVer order; ECOSYSTEM ranges use the ecosystem's own order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "events"],
+      "properties": {
+        "type": {
+          "enum": ["SEMVER", "ECOSYSTEM"]
+        },
+        "events": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/RangeEvent"
+          }
+        }
+      }
+    },
+    "RangeEvent": {
+      "title": "RangeEvent",
+      "description": "One OSV range event (https://ossf.github.io/osv-schema/#affectedrangesevents-fields).",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["introduced"],
+          "properties": {
+            "introduced": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fixed"],
+          "properties": {
+            "fixed": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["last_affected"],
+          "properties": {
+            "last_affected": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "ExploitLine": {
+      "title": "ExploitLine",
+      "description": "One line of the exploit data file: the signals for one CVE. Lines are sorted by CVE.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cve"],
+      "properties": {
+        "cve": {
+          "type": "string",
+          "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+        },
+        "kev": {
+          "description": "In CISA's KEV catalog: known to be exploited.",
+          "const": true
+        },
+        "epss": {
+          "description": "FIRST's EPSS probability of exploitation in the next 30 days.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

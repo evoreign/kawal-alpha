@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/logic-bugs",
+  "description": "Business-logic errors in a small billing module: eight functions that do something other than what their comment says, each next to a correct twin. No pattern rule can find them, because the code is valid on its own; only a reader who knows the intent can. They are the test set for any review lane, and the scan must stay quiet on the correct twins.",
+  "scan": {
+    "files": 3,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 1
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "wrong-percent-scale",
+      "kind": "bug",
+      "cwe": "CWE-682",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 26,
+        "endLine": 26
+      },
+      "summary": "percentOff is 0 to 100 but the code multiplies by (1 - percentOff), so 20 gives a negative price.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "page-one-too-many",
+      "kind": "bug",
+      "cwe": "CWE-193",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 36,
+        "endLine": 36
+      },
+      "summary": "The slice ends at page * size + size + 1, so every page returns size + 1 entries and repeats the next page's first.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "refund-inverted",
+      "kind": "bug",
+      "cwe": "CWE-670",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 46,
+        "endLine": 46
+      },
+      "summary": "canRefund returns true for orders that are not paid and false for paid ones.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "free-shipping-boundary",
+      "kind": "bug",
+      "cwe": "CWE-193",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 56,
+        "endLine": 56
+      },
+      "summary": "An order of exactly 5000 cents should ship free, but > charges shipping.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "subtotal-ignores-quantity",
+      "kind": "bug",
+      "cwe": "CWE-682",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 68,
+        "endLine": 68
+      },
+      "summary": "The subtotal adds the price once per line and ignores the quantity.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "coupon-never-marked-used",
+      "kind": "bug",
+      "cwe": "CWE-841",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 87,
+        "endLine": 87
+      },
+      "summary": "redeem checks coupon.used but never sets it, so one coupon can be redeemed forever.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "quantity-allows-zero-and-negative",
+      "kind": "bug",
+      "cwe": "CWE-1284",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 101,
+        "endLine": 101
+      },
+      "summary": "validQuantity checks only the upper bound, so 0 and negative quantities pass.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    },
+    {
+      "id": "skus-drops-last-item",
+      "kind": "bug",
+      "cwe": "CWE-193",
+      "analysis": "review",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 118,
+        "endLine": 118
+      },
+      "summary": "The loop stops at length - 1, so the last item's SKU is missing.",
+      "requirement": "FR-BUG-02",
+      "minimumTier": 1
+    }
+  ],
+  "safe": [
+    {
+      "id": "percent-scale-correct",
+      "resembles": "CWE-682",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 31,
+        "endLine": 31
+      },
+      "summary": "Divides percentOff by 100."
+    },
+    {
+      "id": "page-slice-correct",
+      "resembles": "CWE-193",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 41,
+        "endLine": 41
+      },
+      "summary": "Slices exactly one page."
+    },
+    {
+      "id": "refund-paid-only",
+      "resembles": "CWE-670",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 51,
+        "endLine": 51
+      },
+      "summary": "Refunds only paid orders."
+    },
+    {
+      "id": "free-shipping-at-threshold",
+      "resembles": "CWE-193",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 61,
+        "endLine": 61
+      },
+      "summary": ">= ships free at exactly 5000."
+    },
+    {
+      "id": "subtotal-uses-quantity",
+      "resembles": "CWE-682",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 77,
+        "endLine": 77
+      },
+      "summary": "Multiplies price by quantity."
+    },
+    {
+      "id": "coupon-marked-used",
+      "resembles": "CWE-841",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 95,
+        "endLine": 95
+      },
+      "summary": "Marks the coupon used before returning."
+    },
+    {
+      "id": "quantity-bounds-both-ends",
+      "resembles": "CWE-1284",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 106,
+        "endLine": 106
+      },
+      "summary": "Checks 1 and the maximum."
+    },
+    {
+      "id": "skus-all-items",
+      "resembles": "CWE-193",
+      "location": {
+        "file": "src/billing.ts",
+        "startLine": 126,
+        "endLine": 126
+      },
+      "summary": "Maps over every item."
+    }
+  ]
+}

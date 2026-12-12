@@ -1,0 +1,42 @@
+rules:
+  - id: python.open-redirect.redirect-to-request-input
+    languages: [python]
+    severity: WARNING
+    message: >-
+      The address a response redirects to comes from request input. An attacker can send people
+      from your site to a look-alike page, for example in a phishing link that starts with your
+      domain. Redirect only to paths written in the code, or to hosts on an allowlist.
+    metadata:
+      title: Redirect to an address from request input
+      cwe: [CWE-601]
+    mode: taint
+    pattern-sources:
+      # Flask and Django: values of the incoming request.
+      - patterns:
+          - pattern: request.$ATTR
+          - metavariable-regex:
+              metavariable: $ATTR
+              regex: ^(?:args|form|values|json|cookies|headers|data|files|view_args|GET|POST|body|COOKIES|META|query_params|path_params)$
+      - pattern: request.get_json(...)
+      - pattern: request.get_data(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: redirect($URL, ...)
+              - pattern: flask.redirect($URL, ...)
+              - pattern: HttpResponseRedirect($URL)
+          - focus-metavariable: $URL
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: f"..."
+              - pattern: '"..." + $REST'
+          - pattern: $LITERAL
+          - metavariable-regex:
+              metavariable: $LITERAL
+              regex: ^f?["']/[A-Za-z0-9-]
+      - patterns:
+          - pattern-either:
+              - pattern: url_for(...)
+              - pattern: reverse(...)
+              - pattern: url_has_allowed_host_and_scheme(...)

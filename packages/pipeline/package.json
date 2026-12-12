@@ -1,0 +1,22 @@
+{
+  "name": "@kawal/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The staged scan job (fetch, resolve, analyze) shared by the CLI and the runner.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-host": "workspace:*",
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/authz": "workspace:*",
+    "@kawal/facts-diff": "workspace:*",
+    "@kawal/repo-map": "workspace:*",
+    "@kawal/risk": "workspace:*",
+    "@kawal/reachability": "workspace:*",
+    "@kawal/core": "workspace:*",
+    "@kawal/advisories": "workspace:*",
+    "@kawal/sca": "workspace:*"
+  }
+}

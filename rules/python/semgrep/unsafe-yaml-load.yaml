@@ -1,0 +1,23 @@
+rules:
+  - id: python.deserialization.unsafe-yaml-load
+    languages: [python]
+    severity: ERROR
+    message: >-
+      This YAML loader can build arbitrary Python objects, so YAML from a user can run code. Use
+      yaml.safe_load, or a SafeLoader.
+    metadata:
+      title: Unsafe YAML loading
+      cwe: [CWE-502]
+    patterns:
+      - pattern-either:
+          - pattern: yaml.load(...)
+          - pattern: yaml.load_all(...)
+          - pattern: yaml.unsafe_load(...)
+          - pattern: yaml.full_load(...)
+      - pattern-not: yaml.load(..., Loader=yaml.SafeLoader, ...)
+      - pattern-not: yaml.load(..., Loader=yaml.CSafeLoader, ...)
+      - pattern-not: yaml.load_all(..., Loader=yaml.SafeLoader, ...)
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: yaml\.(?:unsafe|full)_load\(
+      replacement: yaml.safe_load(

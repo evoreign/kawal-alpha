@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "kawalVersion": "0.0.0",
+  "config": {
+    "source": null,
+    "hash": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "files": 0,
+  "delta": {
+    "mergeBase": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "adapters": [],
+  "findings": [],
+  "notAnalyzed": {
+    "counts": { "other": 1 },
+    "files": [
+      {
+        "path": "src\u0007.min.js",
+        "reason": "other"
+      }
+    ]
+  }
+}

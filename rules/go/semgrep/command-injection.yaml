@@ -1,0 +1,27 @@
+rules:
+  - id: go.command-injection.shell-with-built-command
+    languages: [go]
+    severity: ERROR
+    message: >-
+      A shell runs a command built by pasting values into a string. A value containing a
+      semicolon, a pipe, or a command substitution runs other commands. Run the program directly
+      with its arguments as separate values instead.
+    metadata:
+      title: Shell command built from strings
+      cwe: [CWE-78]
+    patterns:
+      - pattern-either:
+          - pattern: exec.Command($SHELL, "-c", $CMD, ...)
+          - pattern: exec.CommandContext($CTX, $SHELL, "-c", $CMD, ...)
+      - metavariable-regex:
+          metavariable: $SHELL
+          regex: ^"(?:/bin/|/usr/bin/)?(?:sh|bash|zsh|dash)"$
+      - metavariable-pattern:
+          metavariable: $CMD
+          patterns:
+            - pattern-either:
+                - pattern: '"..." + $X'
+                - pattern: '$X + "..."'
+                - pattern: fmt.Sprintf(...)
+                - pattern: $V
+            - pattern-not: '"..."'

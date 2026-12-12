@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/example",
+  "description": "One seeded SQL injection and one safe look-alike.",
+  "scan": {
+    "files": 2,
+    "adapters": [
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 2
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "sqli-users",
+      "kind": "taint",
+      "cwe": "CWE-89",
+      "location": {
+        "file": "src/db.ts",
+        "startLine": 4,
+        "endLine": 4
+      },
+      "source": {
+        "file": "src/routes.ts",
+        "startLine": 2,
+        "endLine": 2
+      },
+      "summary": "Request query concatenated into SQL.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "dep-lodash",
+      "kind": "dep_cve",
+      "cwe": "CWE-94",
+      "advisory": "CVE-2021-23337",
+      "location": {
+        "file": "package.json",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "summary": "lodash 4.17.15 is affected by CVE-2021-23337.",
+      "requirement": "FR-SCA-02",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "sqli-parameterized",
+      "resembles": "CWE-89",
+      "location": {
+        "file": "src/db.ts",
+        "startLine": 8,
+        "endLine": 8
+      },
+      "summary": "Same query with a bound parameter."
+    }
+  ]
+}

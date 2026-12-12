@@ -1,0 +1,73 @@
+rules:
+  - id: js-ts.tls.verification-disabled
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The code turns off checking of TLS certificates. Anyone on the network path can then pose as
+      the server and read or change what is sent, including passwords and tokens. Keep
+      verification on; to trust a private certificate authority, add its certificate instead.
+    metadata:
+      title: TLS certificate verification turned off
+      cwe: [CWE-295]
+    pattern-either:
+      - pattern: '{..., rejectUnauthorized: false, ...}'
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = 0
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: rejectUnauthorized\s*:\s*false
+      replacement: 'rejectUnauthorized: true'
+
+  - id: js-ts.cors.any-origin-with-credentials
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      The CORS settings let every website call this server with the visitor's cookies or login
+      attached (origin: true reflects whatever origin asks). A page an attacker controls can then
+      read private responses. List the exact origins that may call you.
+    metadata:
+      title: Any website allowed to call with credentials
+      cwe: [CWE-942]
+    patterns:
+      - pattern: 'cors({...})'
+      - pattern-either:
+          - pattern: 'cors({..., origin: true, ..., credentials: true, ...})'
+          - pattern: 'cors({..., credentials: true, ..., origin: true, ...})'
+
+  - id: js-ts.crypto.weak-password-hash
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A password or secret is hashed with MD5 or SHA-1. Both are fast to compute and broken for
+      security use, so a leaked table of hashes can be reversed quickly. Use a password hash made
+      for it, such as argon2, scrypt, or bcrypt.
+    metadata:
+      title: Password hashed with MD5 or SHA-1
+      cwe: [CWE-328]
+    patterns:
+      - pattern-either:
+          - pattern: $C.createHash($ALG).update($VALUE, ...)
+          - pattern: createHash($ALG).update($VALUE, ...)
+      - metavariable-regex:
+          metavariable: $ALG
+          regex: ^["'](?:md5|sha1|sha-1)["']$
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i).*(?:pass|pwd|secret)
+
+  - id: js-ts.crypto.predictable-token
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A token, secret, or password is made from Math.random(), which is not random enough for
+      security: its next values can be worked out from a few earlier ones. Use
+      crypto.randomBytes or crypto.randomUUID.
+    metadata:
+      title: Security token made with Math.random
+      cwe: [CWE-338]
+    patterns:
+      # Any value computed from Math.random() and kept under a name that says it is a secret.
+      - pattern: $NAME = <... Math.random() ...>
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(?:token|secret|password|passwd|session|apikey|api_key|otp|nonce|resetcode)

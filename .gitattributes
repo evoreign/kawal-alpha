@@ -1,0 +1,17 @@
+# Normalize every text file to LF in the repository and in working trees, on every OS.
+# Fingerprints and snapshot tests hash file bytes, so line endings must not depend on the machine.
+* text=auto eol=lf
+
+# Fixtures are analyzed byte-for-byte: Git stores them exactly as committed, with no line-ending
+# conversion. This keeps deliberate CRLF inputs and binary fixtures (.jar, .class, ...) intact.
+fixtures/** -text
+
+# Binary files
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.wasm binary
+*.gz binary
+*.tgz binary
+*.zip binary

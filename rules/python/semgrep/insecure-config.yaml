@@ -1,0 +1,85 @@
+rules:
+  - id: python.tls.verification-disabled
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The code turns off checking of TLS certificates. Anyone on the network path can then pose as
+      the server and read or change what is sent, including passwords and tokens. Keep
+      verification on; to trust a private certificate authority, point verify at its certificate
+      file instead.
+    metadata:
+      title: TLS certificate verification turned off
+      cwe: [CWE-295]
+    pattern-either:
+      - pattern: requests.$METHOD(..., verify=False, ...)
+      - pattern: httpx.$METHOD(..., verify=False, ...)
+      - pattern: requests.Session().$METHOD(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: verify\s*=\s*False
+      replacement: verify=True
+
+  - id: python.flask.debug-mode-enabled
+    languages: [python]
+    severity: WARNING
+    message: >-
+      The app starts with the Flask debugger on. The debugger lets anyone who can reach the page
+      run Python code on the server. Turn debug off outside a developer's machine.
+    metadata:
+      title: Flask debug mode turned on
+      cwe: [CWE-489]
+    pattern-either:
+      - pattern: $APP.run(..., debug=True, ...)
+
+  - id: python.crypto.weak-password-hash
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A password or secret is hashed with MD5 or SHA-1. Both are fast to compute and broken for
+      security use, so a leaked table of hashes can be reversed quickly. Use a password hash made
+      for it, such as argon2, scrypt, or bcrypt.
+    metadata:
+      title: Password hashed with MD5 or SHA-1
+      cwe: [CWE-328]
+    patterns:
+      - pattern-either:
+          - pattern: hashlib.md5($VALUE, ...)
+          - pattern: hashlib.sha1($VALUE, ...)
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: (?i).*(?:pass|pwd|secret)
+
+  - id: python.crypto.predictable-token
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A token, secret, or password is made with the random module, which is not random enough for
+      security: its next values can be worked out from a few earlier ones. Use the secrets module
+      (secrets.token_urlsafe, secrets.token_hex).
+    metadata:
+      title: Security token made with the random module
+      cwe: [CWE-338]
+    patterns:
+      - pattern: $NAME = <... random.$FN(...) ...>
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(?:token|secret|password|passwd|session|apikey|api_key|otp|nonce|resetcode)
+
+  - id: python.jinja.autoescape-off
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A Jinja environment is created with automatic HTML escaping off, so any value put into a
+      page that contains markup runs in the visitor's browser. Turn autoescape on (or use
+      select_autoescape), and mark a value safe only where you are sure.
+    metadata:
+      title: Jinja autoescape turned off
+      cwe: [CWE-79]
+    pattern-either:
+      - pattern: jinja2.Environment(..., autoescape=False, ...)
+      - pattern: Environment(..., autoescape=False, ...)
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: autoescape\s*=\s*False
+      replacement: autoescape=True

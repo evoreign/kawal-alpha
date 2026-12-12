@@ -1,0 +1,15 @@
+{
+  "name": "@kawal/taint",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The taint engine: runs Kawal-written rules with Opengrep on the files in scope and turns matches into code findings.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*",
+    "@kawal/sandbox": "workspace:*",
+    "yaml": "catalog:"
+  }
+}

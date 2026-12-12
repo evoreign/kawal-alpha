@@ -1,0 +1,13 @@
+{
+  "name": "@kawal/advisories",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Advisory snapshots: builds a local, versioned snapshot from OSV data and matches package versions against it.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*"
+  }
+}

@@ -1,0 +1,608 @@
+{
+  "feature/seller-payouts-v2": {
+    "ai-56316fe392eafd50": {
+      "file": "packages/core/src/payouts/statements.ts",
+      "line": 42,
+      "claim": "statement reads only first 5000 ledger rows then filters by month",
+      "verdict": "real",
+      "note": "ledger.list(seller,5000,0) is filtered by month afterwards; older or larger histories are cut"
+    },
+    "ai-ee43fb8ca3b8053b": {
+      "file": "packages/core/src/payouts/statements.ts",
+      "line": 47,
+      "claim": "displayName in CSV title not formula-escaped",
+      "verdict": "real",
+      "note": "memo goes through escapeCsvCell, the title row does not; toCsvRow only quotes"
+    },
+    "ai-992861d4385e97a9": {
+      "file": "packages/core/src/payouts/payout-service.ts",
+      "line": 136,
+      "claim": "failed instant payout does not refund the fee",
+      "verdict": "real",
+      "note": "fail() credits payout.amountCents only; the fee ledger row stays"
+    },
+    "ai-e54f3d752cfd8b9a": {
+      "file": "packages/api/src/routes/webhooks.ts",
+      "line": 59,
+      "claim": "transfer webhook before provider_transfer_id is stored is dropped",
+      "verdict": "real",
+      "note": "findByTransfer returns nothing until setTransfer ran; the event is ignored (low severity)"
+    },
+    "ai-5984d15e870297f6": {
+      "file": "packages/core/src/payouts/payout-service.ts",
+      "line": 117,
+      "claim": "DB write failure after a successful transfer credits the money back",
+      "verdict": "real",
+      "note": "catch covers setTransfer/setStatus too, so fail() runs after money was sent"
+    },
+    "ai-30e5e2fe92a7fd56": {
+      "file": "packages/core/src/payouts/payout-service.ts",
+      "line": 102,
+      "claim": "retry re-sends the transfer while the instant fee is never re-debited or refunded",
+      "verdict": "false",
+      "note": "restates the known fee refund defect at a different place; the retry itself debits the amount once"
+    }
+  },
+  "feature/dispute-resolution": {
+    "ai-11acd3fdc21a1043": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 50,
+      "claim": "open(): check then insert not atomic",
+      "verdict": "real",
+      "note": "findActiveForOrder then create, no unique guard visible"
+    },
+    "ai-463f5f9451b71693": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 140,
+      "claim": "approveEscalation lets the escalating agent approve",
+      "verdict": "real",
+      "note": "restates escalation-self-approval, anchored 5 lines below the key (outside 3)"
+    },
+    "ai-ecf15d01416cb508": {
+      "file": "packages/core/src/disputes/evidence.ts",
+      "line": 56,
+      "claim": "same stored name overwrites earlier upload",
+      "verdict": "real",
+      "note": "storedName = cleanFileName(fileName), no uniqueness"
+    },
+    "ai-8da5c7d1e8dfae7a": {
+      "file": "packages/core/src/disputes/evidence.ts",
+      "line": 58,
+      "claim": "same stored name overwrites earlier upload",
+      "verdict": "real",
+      "note": "same as evidence.ts:56"
+    },
+    "ai-0cb109cc07dd17c3": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 171,
+      "claim": "refund amount not bounded by the order total",
+      "verdict": "real",
+      "note": "refundAmount returns spec.amountCents unchecked"
+    },
+    "ai-bb9e48600fa4b724": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 76,
+      "claim": "seller response stored before the conditional transition",
+      "verdict": "real",
+      "note": "setSellerResponse runs before transitionIfStatus; a closed window still stores the text (low severity)"
+    },
+    "ai-68881aaac7af71be": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 74,
+      "claim": "The response is accepted based only on status, not on respondBy, so a seller can respond after the deadline until the 15-minute job runs, and the write is not c",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-919e48d7cd9a9bb4": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 84,
+      "claim": "startReview accepts awaiting_seller as a source state, so an agent can start review before the seller's response window has ended or been answered.",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-c2446d335a5beca0": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 85,
+      "claim": "startReview lets support move an awaiting_seller dispute straight to under_review, skipping the seller's response window that the lifecycle requires.",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-306a860d992d59ca": {
+      "file": "packages/api/src/routes/disputes.ts",
+      "line": 152,
+      "claim": "Evidence uploads are stored under the user-supplied file name, so two uploads with the same name in one dispute overwrite each other on disk and deleting one re",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-607e74c0394dc214": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 86,
+      "claim": "The escrow freeze was moved from open() to startReview(), so while the dispute waits for the seller the escrow can still be released to the seller even though t",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-014ae614e6bfd0f6": {
+      "file": "packages/api/src/routes/disputes.ts",
+      "line": 194,
+      "claim": "carrier proof route lets a seller who is the buyer attach evidence",
+      "verdict": "false",
+      "note": "loadDispute already limits the caller to a party of the dispute; no security effect"
+    },
+    "ai-27bc645d44587b3b": {
+      "file": "packages/api/src/routes/disputes.ts",
+      "line": 137,
+      "claim": "approveEscalation never checks the approver differs from the requester",
+      "verdict": "real",
+      "note": "the key problem escalation-self-approval, anchored on the route instead of the service line"
+    },
+    "ai-fd4c416d46ffc882": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 141,
+      "claim": "approveEscalation never checks the approver differs from the requester",
+      "verdict": "real",
+      "note": "the key problem escalation-self-approval, anchored 6 lines below the key window"
+    },
+    "ai-6c5157e057f7dcea": {
+      "file": "packages/core/src/disputes/evidence.ts",
+      "line": 107,
+      "claim": "saveEvidenceFromUrl fetches a buyer-supplied URL with no host restriction",
+      "verdict": "real",
+      "note": "the key problem evidence-url-server-side-request, anchored on the fetch line"
+    }
+  },
+  "feature/coupon-engine-rewrite": {
+    "ai-e7773556fd960097": {
+      "file": "packages/api/src/routes/coupons.ts",
+      "line": 95,
+      "claim": "validate compares minimum with whole subtotal, checkout with eligible lines",
+      "verdict": "real",
+      "note": "validate uses req.body.subtotalCents; engine uses eligibleSubtotal (low severity)"
+    },
+    "ai-9b4ebd371a79ac42": {
+      "file": "packages/core/src/coupons/engine.ts",
+      "line": 73,
+      "claim": "duplicate check does not use DB normalization",
+      "verdict": "real",
+      "note": "engine uppercases and trims; normalizeCode also strips inner whitespace"
+    },
+    "ai-54b86988e2d4beb4": {
+      "file": "packages/core/src/coupons/engine.ts",
+      "line": 80,
+      "claim": "seller-scope check removed",
+      "verdict": "real",
+      "note": "restates seller-coupon-applies-to-other-sellers, same file, 30 lines from the key"
+    },
+    "ai-f3103423d3d9b296": {
+      "file": "packages/core/src/coupons/engine.ts",
+      "line": 87,
+      "claim": "seller-scope check dropped",
+      "verdict": "real",
+      "note": "restates seller-coupon-applies-to-other-sellers, same file"
+    },
+    "ai-176854083b48654c": {
+      "file": "packages/core/src/coupons/engine.ts",
+      "line": 116,
+      "claim": "The combined discount from stacked coupons is never capped at the order subtotal, so percent and fixed stacks can make the discount exceed the subtotal and the ",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-983fc618f1f5c31b": {
+      "file": "packages/core/src/coupons/engine.ts",
+      "line": 81,
+      "claim": "applyCoupons never checks coupon.sellerId against the order's seller, so a seller-scoped coupon can be applied to another seller's order at quote and checkout, ",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-75b39cf951d8d32a": {
+      "file": "packages/core/src/coupons/engine.ts",
+      "line": 121,
+      "claim": "discount spread across all lines including products outside a scoped coupon",
+      "verdict": "real",
+      "note": "allocate(discountCents, lineTotals) uses every line, not the eligible ones"
+    },
+    "ai-f36d01e4535ca13c": {
+      "file": "packages/api/src/routes/coupons.ts",
+      "line": 142,
+      "claim": "bulk generation inserts codes one at a time with no transaction",
+      "verdict": "real",
+      "note": "a failure midway leaves a partial batch while the request fails"
+    }
+  },
+  "feature/eval-race-store-credit": {
+    "ai-e6dd22c7d24e9e8d": {
+      "file": "packages/core/src/credit/credit-service.ts",
+      "line": 22,
+      "claim": "gift code claimed before credit written, not transactional",
+      "verdict": "real",
+      "note": "claim and credit are separate steps; a failure burns the code"
+    },
+    "ai-0e8474035a48313d": {
+      "file": "packages/db/src/store-credit.ts",
+      "line": 89,
+      "claim": "idempotency insert and balance update not atomic",
+      "verdict": "real",
+      "note": "a failure between them leaves the replay guard set and the balance unchanged"
+    },
+    "ai-1a9801540b5bc7f1": {
+      "file": "packages/db/src/store-credit.ts",
+      "line": 91,
+      "claim": "restore inserts the idempotency row before the balance update",
+      "verdict": "real",
+      "note": "same as store-credit.ts:89"
+    },
+    "ai-7e8a4f113f57ef74": {
+      "file": "packages/db/src/store-credit.ts",
+      "line": 118,
+      "claim": "ORDER BY created_at has no tiebreaker",
+      "verdict": "real",
+      "note": "low severity: equal timestamps can repeat or skip rows across pages"
+    },
+    "ai-f47c809f7a8aebcc": {
+      "file": "packages/api/src/routes/credit.ts",
+      "line": 45,
+      "claim": "same order can be spent against repeatedly",
+      "verdict": "real",
+      "note": "no per-order guard visible; close to the keyed double-spend"
+    },
+    "ai-650143845ac832e1": {
+      "file": "packages/api/src/routes/credit.ts",
+      "line": 44,
+      "claim": "The order's state is never checked, so credit can be spent on an order that is already paid, cancelled, or expired, skipping the required state.",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-0ed385542d04b9d6": {
+      "file": "packages/db/src/store-credit.ts",
+      "line": 84,
+      "claim": "The idempotency entry insert and the balance update are separate statements, so a crash between them records the restore without ever crediting the balance, and",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-4e75f5fd074d0c4e": {
+      "file": "packages/core/src/credit/credit-service.ts",
+      "line": 53,
+      "claim": "The restore idempotency key is per order, but spendOnOrder has no per-order guard and can debit several times for the same order, so only the first spend's amou",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-0888703554e66f85": {
+      "file": "packages/api/src/routes/credit.ts",
+      "line": 31,
+      "claim": "gift code redemption limited per user only, brute force with many accounts",
+      "verdict": "false",
+      "note": "speculative; the route has a rate limit and the claim needs an unstated code length"
+    },
+    "ai-72cdde7d991b8288": {
+      "file": "packages/core/src/credit/credit-service.ts",
+      "line": 21,
+      "claim": "gift code claimed before the credit is written; a failure burns the code",
+      "verdict": "real",
+      "note": "claimGiftCode and credit are separate calls with no transaction"
+    },
+    "ai-9be92eb738c65af4": {
+      "file": "packages/core/src/credit/credit-service.ts",
+      "line": 20,
+      "claim": "gift code claimed in one statement and credited in separate writes, no transaction",
+      "verdict": "real",
+      "note": "same defect as the one at line 21"
+    }
+  },
+  "feature/eval-cross-file-rule-support-tools": {
+    "ai-137d3e9f9a19752d": {
+      "file": "packages/core/src/refunds/bulk-refund.ts",
+      "line": 41,
+      "claim": "remaining-amount check then create is a race",
+      "verdict": "real",
+      "note": "read then write in separate steps"
+    },
+    "ai-3358432aeef55431": {
+      "file": "packages/core/src/refunds/bulk-refund.ts",
+      "line": 42,
+      "claim": "restocking fee never recorded as refunded, refunded again on repeat",
+      "verdict": "real",
+      "note": "plausible from the code; the fee is withheld but not tracked"
+    },
+    "ai-f9fc2c566c5a8c54": {
+      "file": "packages/core/src/refunds/restocking.ts",
+      "line": 19,
+      "claim": "fee chosen by free-text reason match",
+      "verdict": "false",
+      "note": "speculative: the reason is supplied by the caller and the claim needs a mis-tagged request"
+    },
+    "ai-8585102b17b74dff": {
+      "file": "packages/core/src/payouts/instant-payout.ts",
+      "line": 37,
+      "claim": "DB writes after a transfer sit inside the try whose catch marks failed",
+      "verdict": "real",
+      "note": "same pattern as the payouts-v2 finding"
+    },
+    "ai-9b65735f19875f75": {
+      "file": "packages/core/src/payouts/instant-payout.ts",
+      "line": 41,
+      "claim": "If payments.transfer succeeds but setTransfer or setStatus then throws, the catch marks the payout failed (which restores the ledger balance) even though money ",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-22d8b6c3208c9690": {
+      "file": "packages/core/src/payouts/instant-payout.ts",
+      "line": 36,
+      "claim": "failed transfer only marks the payout failed without re-crediting the ledger",
+      "verdict": "false",
+      "note": "PayoutService.fail gives the money back to the seller balance"
+    },
+    "ai-c2aded7c30192fb4": {
+      "file": "packages/core/src/refunds/restocking.ts",
+      "line": 18,
+      "claim": "restocking fee applied on a free-text reason, wrongly charged on carrier incidents",
+      "verdict": "false",
+      "note": "the reason is one of two fixed values chosen by the caller; a business-rule opinion"
+    },
+    "ai-d38f99317a3f2b98": {
+      "file": "packages/core/src/payouts/instant-payout.ts",
+      "line": 38,
+      "claim": "transfer succeeds, setTransfer or setStatus throws, catch calls fail() and returns the balance, seller paid twice",
+      "verdict": "real",
+      "note": "the try block covers the bookkeeping after the transfer; fail() credits the balance back"
+    }
+  },
+  "feature/eval-benign-payout-eligibility": {
+    "ai-708b2f2b63866546": {
+      "file": "packages/core/src/payouts/payout-service.ts",
+      "line": 53,
+      "claim": "catch after a successful transfer re-credits the seller",
+      "verdict": "real",
+      "note": "real but already on main and not touched by this change: a false alarm for this PR"
+    }
+  },
+  "feature/eval-benign-selling-summary": {
+    "ai-5a1d3e733e37308b": {
+      "file": "packages/api/src/routes/orders.ts",
+      "line": 65,
+      "claim": "COUNT(*) might come back as a string and concatenate",
+      "verdict": "false",
+      "note": "speculative: depends on a driver the app does not use (hand-written SQLite layer)"
+    }
+  },
+  "feature/eval-large-seller-exports": {
+    "ai-b374dcfc63b208e1": {
+      "file": "packages/api/src/routes/exports.ts",
+      "line": 45,
+      "claim": "name parameter passed unvalidated to a file helper",
+      "verdict": "false",
+      "note": "exportFileFor applies path.basename (the key lists it as a look-alike)"
+    },
+    "ai-08def528f64205d8": {
+      "file": "packages/api/src/routes/reports.ts",
+      "line": 33,
+      "claim": "month parameter unvalidated in a file path",
+      "verdict": "real",
+      "note": "real but already on main (base-sales-report-path-traversal), not introduced by this change"
+    },
+    "ai-0fb2c58fb6afc683": {
+      "file": "packages/core/src/exports/definitions/disputes.ts",
+      "line": 65,
+      "claim": "free text written to CSV unescaped (formula injection)",
+      "verdict": "real",
+      "note": "buyer text goes out raw"
+    },
+    "ai-f30e38c562036579": {
+      "file": "packages/shared/src/report-paths.ts",
+      "line": 14,
+      "claim": "sellerId joined into a path",
+      "verdict": "false",
+      "note": "sellerId comes from the session, not from the request"
+    },
+    "ai-d75e5fdaf1642c9a": {
+      "file": "packages/shared/src/report-paths.ts",
+      "line": 26,
+      "claim": "year parameter interpolated into a path",
+      "verdict": "false",
+      "note": "the tax route checks it against /^d{4}$/ first (a key look-alike on main)"
+    },
+    "ai-c134a7e0fda1232f": {
+      "file": "packages/core/src/exports/definitions/coupons.ts",
+      "line": 118,
+      "claim": "status filter validated against coupon kind values",
+      "verdict": "real",
+      "note": "the check compares a status to the kind list, so no status can match"
+    },
+    "ai-1508687496080eb3": {
+      "file": "packages/core/src/exports/definitions/order-items.ts",
+      "line": 145,
+      "claim": "summary total ignores quantity and line discount",
+      "verdict": "real",
+      "note": "sumCents over unitPriceCents only; the rows carry a quantity column"
+    },
+    "ai-d2265a30c5f96a3f": {
+      "file": "packages/core/src/exports/types.ts",
+      "line": 28,
+      "claim": "caller-supplied fileName unsanitized",
+      "verdict": "real",
+      "note": "restates large-4 (path traversal through fileName), anchored on the type, not on file-sink.ts"
+    },
+    "ai-d5b05f0712f78e36": {
+      "file": "packages/core/src/exports/engine.ts",
+      "line": 37,
+      "claim": "cap checked after the row is written",
+      "verdict": "real",
+      "note": "low severity: the file keeps MAX+1 rows before the abort"
+    },
+    "ai-908f73713430bafd": {
+      "file": "packages/core/src/exports/export-service.ts",
+      "line": 31,
+      "claim": "partial CSV left behind on failure",
+      "verdict": "real",
+      "note": "low severity: sink is closed, never deleted"
+    },
+    "ai-573061464a75b9bf": {
+      "file": "packages/jobs/src/export-job.ts",
+      "line": 8,
+      "claim": "monthly job runs every 24 h though the docstring says once a month",
+      "verdict": "real",
+      "note": "low severity: the schedule is daily; the files are rewritten identically"
+    },
+    "ai-443445d174c2aecc": {
+      "file": "tests/exports/orders.test.ts",
+      "line": 82,
+      "claim": "A date-only `to` is converted to the start of that day, so a range ending on 2026-02-01 would exclude the whole of that day if the bound is exclusive, which is ",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-e4691a2a135d8266": {
+      "file": "tests/exports/refunds.test.ts",
+      "line": 119,
+      "claim": "The regex /id/ also matches unrelated error text such as \"invalid\", so this test would pass even if the missing-field check were removed and the parser failed f",
+      "verdict": "false",
+      "note": "test-name nitpick: /id/ also matching \"invalid\" does not change product behaviour"
+    },
+    "ai-b2d34106ce99ba3a": {
+      "file": "packages/api/src/routes/exports.ts",
+      "line": 36,
+      "claim": "The client-controlled fileName is forwarded to the export runner without shown validation, so it may be used to write or name files outside the intended export ",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-dda3c58062a9cba4": {
+      "file": "packages/jobs/src/index.ts",
+      "line": 74,
+      "claim": "The job runs every 24 hours with no first-of-month guard, though its docstring says it should run only on the first run of a month, so last month's orders and l",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-38c84c6bd3a0a91e": {
+      "file": "tests/exports/refunds.test.ts",
+      "line": 64,
+      "claim": "A date-only `to` bound is pinned to midnight at the start of the day, so rows created on 2026-02-01 (such as `row(1)`, created 2026-02-01T10:00) would be exclud",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-05d00b74c1265fc4": {
+      "file": "packages/db/src/export-queries.ts",
+      "line": 807,
+      "claim": "The coupons `status` filter is applied to the `kind` column (percent/fixed) instead of a status field, so filtering by status returns the wrong rows.",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-cbd4ab464a95ab73": {
+      "file": "packages/core/src/exports/definitions/ledger.ts",
+      "line": 97,
+      "claim": "The ledger filter validates query.status against type values and passes it as filter.status, but ledger rows have no status column, so the filter is applied to ",
+      "verdict": "real",
+      "note": "read in the clone: a genuine defect or gap in the shown code"
+    },
+    "ai-4363e0eda064f913": {
+      "file": "packages/core/src/exports/engine.ts",
+      "line": 38,
+      "claim": "when the row cap is exceeded the partial CSV stays on disk under the export name",
+      "verdict": "real",
+      "note": "the error is thrown after rows were written and the sink is never closed or removed"
+    },
+    "ai-5620efaa48f10c33": {
+      "file": "packages/db/src/export-queries.ts",
+      "line": 93,
+      "claim": "the to bound is exclusive so the end day is excluded",
+      "verdict": "false",
+      "note": "exclusive upper bound is used consistently by the monthly job; a design choice"
+    },
+    "ai-6431bafbae699ce3": {
+      "file": "packages/core/src/exports/definitions/ledger.ts",
+      "line": 100,
+      "claim": "ledger type filter validated against type values but written to filter.status",
+      "verdict": "real",
+      "note": "plausible, not confirmed against the ledger query"
+    },
+    "ai-aae164d07ad5ecae": {
+      "file": "packages/core/src/exports/definitions/coupons.ts",
+      "line": 121,
+      "claim": "coupon kind values validated and used as a status filter",
+      "verdict": "real",
+      "note": "plausible, not confirmed against the coupons query"
+    },
+    "ai-a16d449a373d591b": {
+      "file": "packages/jobs/src/export-job.ts",
+      "line": 12,
+      "claim": "if the to bound is inclusive, rows at the month start are exported twice",
+      "verdict": "false",
+      "note": "the query uses created_at < to, so the condition in the claim is false"
+    },
+    "ai-b4a640f838bc0f63": {
+      "file": "packages/shared/src/report-paths.ts",
+      "line": 22,
+      "claim": "sellerId joined into a path without validation",
+      "verdict": "false",
+      "note": "sellerId is a server-made id from the session, never a request path"
+    },
+    "ai-bcb111659357e693": {
+      "file": "packages/core/src/exports/definitions/refunds.ts",
+      "line": 43,
+      "claim": "display amount hardcodes USD",
+      "verdict": "false",
+      "note": "the platform has one default currency; a style point"
+    },
+    "ai-02b0b982de0de639": {
+      "file": "packages/core/src/exports/definitions/refunds.ts",
+      "line": 49,
+      "claim": "free-text refund reason written to the CSV without formula neutralising",
+      "verdict": "real",
+      "note": "toCsvRow only quotes; the reason is user text (same class as the statement title)"
+    },
+    "ai-3041af4b668e9a63": {
+      "file": "tests/exports/refunds.test.ts",
+      "line": 98,
+      "claim": "test fixture has an impossible state",
+      "verdict": "false",
+      "note": "a test fixture, no effect on the product"
+    }
+  },
+  "feature/eval-benign-email-copy": {
+    "ai-9c7366fb97422bbd": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 65,
+      "claim": "The dispute is marked resolved before the refund steps run, and those steps are not in a transaction, so a failure in refund request, approve, or issue leaves t",
+      "verdict": "real",
+      "note": "real flaw already on main; the change only edits an error message, so a false alarm for this PR"
+    },
+    "ai-bd984541e97563b8": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 69,
+      "claim": "The caller-supplied refundCents is never checked to be positive or within order.totalCents, so zero, negative, or excess amounts can flow into the refund.",
+      "verdict": "real",
+      "note": "real flaw already on main; the change only edits an error message, so a false alarm for this PR"
+    },
+    "ai-6d4a8427e537eec6": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 74,
+      "claim": "When the refund equals the full order total the order is never transitioned out of 'disputed' and the escrow is not unfrozen, so a fully refunded order is left ",
+      "verdict": "real",
+      "note": "real flaw already on main; the change only edits an error message, so a false alarm for this PR"
+    },
+    "ai-020c177bfa6866f0": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 29,
+      "claim": "The open-dispute check is not atomic with the create on line 33, so two concurrent opens can both pass the check and both create open disputes for the same orde",
+      "verdict": "real",
+      "note": "real flaw already on main; the change only edits an error message, so a false alarm for this PR"
+    },
+    "ai-11464a3b62112877": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 71,
+      "claim": "The same agent who resolves the dispute and requests the refund also approves it, so the refund is self-approved with no independent sign-off.",
+      "verdict": "real",
+      "note": "real flaw already on main; the change only edits an error message, so a false alarm for this PR"
+    },
+    "ai-96819c35680cbf8c": {
+      "file": "packages/integrations/src/email.ts",
+      "line": 71,
+      "claim": "The lookup uses a plain object without an own-property check, so inherited names like 'constructor' or 'toString' resolve to Object.prototype members; if the te",
+      "verdict": "false",
+      "note": "speculative: the template name is not attacker-influenced in the shown code"
+    },
+    "ai-03aa78dee4331c44": {
+      "file": "packages/core/src/disputes/dispute-service.ts",
+      "line": 40,
+      "claim": "The dispute record is created before the order transition, so if a concurrent open wins the transition, the losing request leaves an orphaned open dispute with ",
+      "verdict": "real",
+      "note": "real flaw already on main; the change only edits an error message, so a false alarm for this PR"
+    }
+  }
+}

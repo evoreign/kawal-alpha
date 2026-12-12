@@ -1,0 +1,58 @@
+rules:
+  - id: js-ts.prototype-pollution.merge-of-request-input
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      Request input is merged into an existing object with a function that follows nested keys. A
+      body with a "__proto__" key changes every object in the process, which can break checks such
+      as isAdmin or lead to code execution. Copy only the fields you expect, or use a merge that
+      ignores __proto__ and constructor.
+    metadata:
+      title: Request input merged into an object
+      cwe: [CWE-1321]
+    mode: taint
+    pattern-sources:
+      # An object from the body or query can carry a __proto__ key; req.params are strings.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:req|request)$
+      # NestJS: handler parameters filled from the body or query.
+      - patterns:
+          - pattern-inside: |
+              function $HANDLER(..., @$DECORATOR(...) $PARAM, ...) { ... }
+          - metavariable-regex:
+              metavariable: $DECORATOR
+              regex: ^(?:Query|Body)$
+          - pattern: $PARAM
+    pattern-sinks:
+      # Deep merges and defaults: the second and later arguments are read key by key.
+      - patterns:
+          - pattern-either:
+              - pattern: $LODASH.merge(..., $SOURCE, ...)
+              - pattern: $LODASH.mergeWith(..., $SOURCE, ...)
+              - pattern: $LODASH.defaultsDeep(..., $SOURCE, ...)
+          - metavariable-regex:
+              metavariable: $LODASH
+              regex: ^(?:_|lodash)$
+          - focus-metavariable: $SOURCE
+      # A path built from request input can reach __proto__.
+      - patterns:
+          - pattern-either:
+              - pattern: $LODASH.set($TARGET, $PATH, ...)
+              - pattern: $LODASH.setWith($TARGET, $PATH, ...)
+          - metavariable-regex:
+              metavariable: $LODASH
+              regex: ^(?:_|lodash)$
+          - focus-metavariable: $PATH
+    pattern-sanitizers:
+      # Copying chosen fields, or converting to a plain value, leaves no __proto__ key.
+      - patterns:
+          - pattern-either:
+              - pattern: _.pick(...)
+              - pattern: lodash.pick(...)
+              - pattern: String(...)
+              - pattern: Number(...)

@@ -1,0 +1,51 @@
+{
+  "name": "kawal",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Deterministic-first security review for pull requests.",
+  "type": "module",
+  "packageManager": "pnpm@12.12.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.12.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "scripts": {
+    "check": "pnpm run check:generated && pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run arch && pnpm run test",
+    "check:repo": "node tools/check-repo.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint --max-warnings=0 .",
+    "arch": "depcruise --config .dependency-cruiser.cjs packages apps adapters tools",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "fix": "eslint --fix . && prettier --write .",
+    "scaffold": "node tools/scaffold.mjs",
+    "generate": "node tools/generate-types.mjs",
+    "check:generated": "node tools/generate-types.mjs --check",
+    "test:images": "node tools/pull-test-images.mjs",
+    "images:build": "docker build --file deploy/images/analyze/Dockerfile --tag kawal-analyze:dev .",
+    "export:alpha": "node tools/export-alpha.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "catalog:",
+    "@types/node": "catalog:",
+    "@typescript/native": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "eslint": "catalog:",
+    "globals": "catalog:",
+    "json-schema-to-typescript": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
+  },
+  "license": "SEE LICENSE IN LICENSE.md"
+}

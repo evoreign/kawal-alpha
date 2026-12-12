@@ -1,0 +1,66 @@
+rules:
+  # Bug patterns: code that is almost always a mistake, whatever the application does. They are
+  # reported as `bug` findings, advisory by default (they never block unless a team's gate says so).
+
+  - id: python.bug.mutable-default-argument
+    languages: [python]
+    severity: WARNING
+    message: >-
+      A default value that is a list, dict, or set is created once, when the function is defined,
+      and shared by every call that doesn't pass the argument: changes made in one call show up in
+      the next. Use None as the default and create the value inside the function.
+    metadata:
+      title: Mutable default argument
+      cwe: [CWE-665]
+      kind: bug
+    pattern-either:
+      - pattern: |
+          def $F(..., $P=[], ...):
+              ...
+      - pattern: |
+          def $F(..., $P={}, ...):
+              ...
+      - pattern: |
+          def $F(..., $P=set(), ...):
+              ...
+      - pattern: |
+          def $F(..., $P=list(), ...):
+              ...
+      - pattern: |
+          def $F(..., $P=dict(), ...):
+              ...
+
+  - id: python.bug.assert-on-tuple
+    languages: [python]
+    severity: WARNING
+    message: >-
+      assert is given a tuple in parentheses, and a non-empty tuple is always true, so this
+      assertion can never fail. Write assert condition, "message" without the parentheses.
+    metadata:
+      title: Assertion on a tuple
+      cwe: [CWE-670]
+      kind: bug
+    pattern: assert ($X, $Y)
+
+  - id: python.bug.is-with-literal
+    languages: [python]
+    severity: WARNING
+    message: >-
+      is compares identity, not value, so comparing with a string or number literal depends on how
+      Python happens to cache them, and is a SyntaxWarning in current versions. Use == or != to
+      compare values (is is meant for None, True, and False).
+    metadata:
+      title: Identity comparison with a literal
+      cwe: [CWE-697]
+      kind: bug
+    pattern-either:
+      - pattern: $X is "..."
+      - pattern: $X is not "..."
+      - patterns:
+          - pattern-either:
+              - pattern: $X is $N
+              - pattern: $X is not $N
+          # Only a number literal: comparing two names with is is often right.
+          - metavariable-regex:
+              metavariable: $N
+              regex: '^[0-9]+(?:[.][0-9]+)?$'

@@ -1,0 +1,132 @@
+rules:
+  - id: js-ts.cookie.session-flag-disabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A session or cookie is set with httpOnly or secure turned off. Without httpOnly, a script
+      injected into the page can read the session cookie; without secure, the browser sends it over
+      plain HTTP, where anyone on the network can copy it. Leave both on.
+    metadata:
+      title: Cookie security flag turned off
+      cwe: [CWE-1004, CWE-614]
+    pattern-either:
+      - pattern: 'session({..., cookie: {..., httpOnly: false, ...}, ...})'
+      - pattern: 'session({..., cookie: {..., secure: false, ...}, ...})'
+      - pattern: 'cookieSession({..., httpOnly: false, ...})'
+      - pattern: 'cookieSession({..., secure: false, ...})'
+      - pattern: '$RES.cookie($NAME, $VALUE, {..., httpOnly: false, ...})'
+      - pattern: '$RES.cookie($NAME, $VALUE, {..., secure: false, ...})'
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: \b(httpOnly|secure)\s*:\s*false
+      replacement: '\1: true'
+
+  - id: js-ts.template.autoescape-disabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The template engine is set to not escape values (autoescape: false). Every value a template
+      prints, such as a name or comment a user typed, is then written into the page as HTML, so a
+      script in it runs in the next visitor's browser. Leave escaping on, and mark the few values
+      that are safe HTML one by one.
+    metadata:
+      title: Template autoescaping turned off
+      cwe: [CWE-79]
+    pattern-either:
+      - pattern: '$ENGINE.setDefaults({..., autoescape: false, ...})'
+      - pattern: '$ENGINE.configure($PATH, {..., autoescape: false, ...})'
+      - pattern: '$ENGINE.configure({..., autoescape: false, ...})'
+      - pattern: 'new $ENV($LOADER, {..., autoescape: false, ...})'
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: autoescape\s*:\s*false
+      replacement: 'autoescape: true'
+
+  - id: js-ts.regex.catastrophic-backtracking
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      This regular expression repeats a group that itself repeats, such as (a+)+. On input that
+      almost matches, the engine tries an exponential number of ways to split it, so one short
+      request can keep the server busy for minutes. Rewrite it so each character can match in only
+      one way, or limit the input length before matching.
+    metadata:
+      title: Regular expression that can backtrack catastrophically
+      cwe: [CWE-1333]
+    # Text-level on purpose: a group whose body ends in a repeat, repeated again: (x+)+  (x*)*  (x+){2,}
+    # Nothing but a regular expression has a repeat directly after a closing parenthesis that follows
+    # a repeat, so ordinary code does not match.
+    pattern-regex: '\((?:[^()\\\n]|\\.)*[+*]\)(?:[+*]|\{\d+,\d*\})'
+
+  - id: js-ts.redirect.allowlist-by-substring
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A function that decides whether a URL is allowed compares it with a substring or prefix test
+      (includes, indexOf, startsWith). An attacker puts an allowed address inside their own, such as
+      https://evil.example/?https://allowed.example or https://allowed.example.evil.example, and
+      passes. Parse the URL and compare its host, or compare against the exact list.
+    metadata:
+      title: URL allow-list checked by substring
+      cwe: [CWE-601, CWE-183]
+    patterns:
+      - pattern-either:
+          - pattern: $URL.includes($ALLOWED)
+          - pattern: $URL.startsWith($ALLOWED)
+          - pattern: $URL.indexOf($ALLOWED) >= 0
+          - pattern: $URL.indexOf($ALLOWED) > -1
+          - pattern: $URL.indexOf($ALLOWED) !== -1
+          - pattern: $URL.indexOf($ALLOWED) != -1
+      - pattern-either:
+          - pattern-inside: |
+              const $F = (...) => {...}
+          - pattern-inside: |
+              const $F = (...) => $E
+          - pattern-inside: |
+              function $F(...) {...}
+      - metavariable-regex:
+          metavariable: $F
+          regex: (?i).*(?:(?:redirect|url|link|host|origin|domain).*(?:allow|valid|safe|trust|white|permit)|(?:allow|valid|safe|trust|white|permit).*(?:redirect|url|link|host|origin|domain))
+
+  - id: js-ts.directory.listing-enabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The server lists the files of a folder to anyone who asks (serveIndex). Backups, logs and
+      configuration left in it become downloadable. Serve named files only, or put the folder
+      behind a login.
+    metadata:
+      title: Directory listing enabled
+      cwe: [CWE-548]
+    pattern: serveIndex(...)
+
+  - id: js-ts.rate-limit.key-from-forwarded-header
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The rate limiter tells clients apart by a header the client sends (X-Forwarded-For). An
+      attacker changes the header on every request and is never limited. Use the address of the
+      connection, or configure the proxy setting of the framework so only your own proxy can set it.
+    metadata:
+      title: Rate limit keyed by a header the client controls
+      cwe: [CWE-348]
+    patterns:
+      - pattern-inside: rateLimit({...})
+      - pattern-either:
+          - pattern: $H['X-Forwarded-For']
+          - pattern: $H["x-forwarded-for"]
+          - pattern: $H.headers['x-forwarded-for']
+
+  - id: js-ts.route.guard-commented-out
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      A route registration with an access check is commented out. If the line was the protection
+      for a route, the route is now open; if it is dead code, remove it so nobody restores it
+      by accident. Check that the route is still guarded where it is registered.
+    metadata:
+      title: Route access check commented out
+      cwe: [CWE-862]
+    # Text-level: code in a comment is not part of the syntax tree. A comment line that starts with
+    # a route registration naming an access check.
+    pattern-regex: '(?m)^[ \t]*(?://+|/\*+|\*)[ \t]*(?:app|router|server|api)\.(?:get|post|put|patch|delete|all|use)\([^\n]*(?:[Aa]uth|[Gg]uard|[Aa]dmin|[Ll]ogged|[Rr]ole|[Pp]ermission|denyAll|\bprotect\b)'

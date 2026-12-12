@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "fixture": "polyglot/shop",
+  "description": "One repository with a TypeScript web app, a Python API, a Go worker, and Terraform. M1's exit test: one scan gives Tier 3 results for all four. Today the js-ts adapter owns web/, and the generic adapter owns the Python, Go, and Terraform files (dependencies only; pattern rules come later in M1).",
+  "scan": {
+    "files": 9,
+    "adapters": [
+      {
+        "id": "generic",
+        "coverageTier": 3,
+        "files": 5
+      },
+      {
+        "id": "js-ts",
+        "coverageTier": 3,
+        "files": 2
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "id": "ts-ssrf-preview",
+      "kind": "taint",
+      "cwe": "CWE-918",
+      "location": {
+        "file": "web/src/server.ts",
+        "startLine": 6,
+        "endLine": 6
+      },
+      "summary": "req.query.image is fetched with no allowlist.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "py-unsafe-yaml-load",
+      "kind": "taint",
+      "cwe": "CWE-502",
+      "location": {
+        "file": "api/app.py",
+        "startLine": 11,
+        "endLine": 11
+      },
+      "summary": "Request body is deserialized with yaml.load and the full Loader, which can construct arbitrary Python objects.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "py-sqli-fstring",
+      "kind": "taint",
+      "cwe": "CWE-89",
+      "location": {
+        "file": "api/app.py",
+        "startLine": 25,
+        "endLine": 25
+      },
+      "source": {
+        "file": "api/app.py",
+        "startLine": 23,
+        "endLine": 23
+      },
+      "summary": "request.args value is formatted into SQL with an f-string.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "py-dep-pyyaml",
+      "kind": "dep_cve",
+      "cwe": "CWE-20",
+      "advisory": "CVE-2020-1747",
+      "location": {
+        "file": "api/requirements.txt",
+        "startLine": 2,
+        "endLine": 2
+      },
+      "summary": "PyYAML 5.3 is affected by CVE-2020-1747 (GHSA-6757-jp84-gxfx, arbitrary code execution through FullLoader; fixed in 5.3.1).",
+      "requirement": "FR-SCA-02",
+      "minimumTier": 3
+    },
+    {
+      "id": "go-command-injection-thumbnail",
+      "kind": "taint",
+      "cwe": "CWE-78",
+      "location": {
+        "file": "worker/main.go",
+        "startLine": 15,
+        "endLine": 15
+      },
+      "source": {
+        "file": "worker/main.go",
+        "startLine": 14,
+        "endLine": 14
+      },
+      "summary": "A query parameter is concatenated into a command run through sh -c.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "go-dep-x-text",
+      "kind": "dep_cve",
+      "cwe": "CWE-125",
+      "advisory": "CVE-2021-38561",
+      "location": {
+        "file": "worker/go.mod",
+        "startLine": 5,
+        "endLine": 5
+      },
+      "summary": "golang.org/x/text v0.3.5 is affected by CVE-2021-38561 (GO-2021-0113, out-of-bounds read in language.Parse; fixed in v0.3.7). language.Parse is called with a request header in worker/main.go:38.",
+      "requirement": "FR-SCA-02",
+      "minimumTier": 3
+    },
+    {
+      "id": "tf-public-bucket-acl",
+      "kind": "iac",
+      "cwe": "CWE-284",
+      "location": {
+        "file": "infra/main.tf",
+        "startLine": 11,
+        "endLine": 11
+      },
+      "summary": "S3 bucket ACL is public-read.",
+      "requirement": "FR-IAC-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "tf-imdsv1-enabled",
+      "kind": "iac",
+      "cwe": "CWE-1188",
+      "location": {
+        "file": "infra/main.tf",
+        "startLine": 32,
+        "endLine": 32
+      },
+      "summary": "EC2 instance metadata accepts IMDSv1 (http_tokens = optional), so an SSRF on the instance can read credentials.",
+      "requirement": "FR-IAC-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "ts-fetch-constant-url",
+      "resembles": "CWE-918",
+      "location": {
+        "file": "web/src/server.ts",
+        "startLine": 12,
+        "endLine": 12
+      },
+      "summary": "fetch of a constant internal URL; no user input."
+    },
+    {
+      "id": "py-yaml-safe-load",
+      "resembles": "CWE-502",
+      "location": {
+        "file": "api/app.py",
+        "startLine": 17,
+        "endLine": 17
+      },
+      "summary": "yaml.safe_load builds only plain data."
+    },
+    {
+      "id": "py-sql-parameterized",
+      "resembles": "CWE-89",
+      "location": {
+        "file": "api/app.py",
+        "startLine": 32,
+        "endLine": 32
+      },
+      "summary": "Bound parameter (%s with a tuple)."
+    },
+    {
+      "id": "go-exec-no-shell-validated",
+      "resembles": "CWE-78",
+      "location": {
+        "file": "worker/main.go",
+        "startLine": 29,
+        "endLine": 29
+      },
+      "summary": "Argument list with no shell, after an allowlist regex."
+    },
+    {
+      "id": "tf-private-bucket",
+      "resembles": "CWE-284",
+      "location": {
+        "file": "infra/main.tf",
+        "startLine": 20,
+        "endLine": 20
+      },
+      "summary": "Bucket with every public-access block enabled."
+    }
+  ]
+}

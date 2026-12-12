@@ -1,0 +1,40 @@
+rules:
+  - id: python.sql-injection.string-built-query
+    languages: [python]
+    severity: ERROR
+    message: >-
+      This query's SQL text is built by pasting values into a string. If one of them comes from a
+      user, they can rewrite the query. Pass the values as query parameters instead.
+    metadata:
+      title: SQL query built from strings
+      cwe: [CWE-89]
+    patterns:
+      - pattern-either:
+          - pattern: $CUR.$METHOD(f"...", ...)
+          - pattern: $CUR.$METHOD("..." % $X, ...)
+          - pattern: $CUR.$METHOD("...".format(...), ...)
+          - pattern: $CUR.$METHOD("..." + $X, ...)
+          # SQLAlchemy: the same strings wrapped in text(...).
+          - pattern: $CUR.$METHOD(text(f"..."), ...)
+          - pattern: $CUR.$METHOD(text("..." % $X), ...)
+          - pattern: $CUR.$METHOD(text("...".format(...)), ...)
+          - pattern: $CUR.$METHOD(text("..." + $X), ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $SQL = f"..."
+                      ...
+                  - pattern-inside: |
+                      $SQL = "..." % $X
+                      ...
+                  - pattern-inside: |
+                      $SQL = "...".format(...)
+                      ...
+              - pattern-either:
+                  - pattern: $CUR.$METHOD($SQL, ...)
+                  - pattern: $CUR.$METHOD(text($SQL), ...)
+      - pattern-not: $CUR.$METHOD("...", ...)
+      - pattern-not: $CUR.$METHOD(text("..."), ...)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(?:execute|executemany|executescript|raw)$

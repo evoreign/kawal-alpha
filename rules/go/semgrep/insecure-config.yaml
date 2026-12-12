@@ -1,0 +1,40 @@
+rules:
+  - id: go.tls.verification-disabled
+    languages: [go]
+    severity: ERROR
+    message: >-
+      The code turns off checking of TLS certificates. Anyone on the network path can then pose as
+      the server and read or change what is sent, including passwords and tokens. Keep
+      verification on; to trust a private certificate authority, add its certificate to RootCAs
+      instead.
+    metadata:
+      title: TLS certificate verification turned off
+      cwe: [CWE-295]
+    pattern-either:
+      - pattern: '&tls.Config{..., InsecureSkipVerify: true, ...}'
+      - pattern: 'tls.Config{..., InsecureSkipVerify: true, ...}'
+    # Suggested change (FR-UX-12): rewrites the matched text; a match it doesn't touch gets none.
+    fix-regex:
+      regex: InsecureSkipVerify\s*:\s*true
+      replacement: 'InsecureSkipVerify: false'
+
+  - id: go.crypto.predictable-token
+    languages: [go]
+    severity: WARNING
+    message: >-
+      A token, secret, or password is made from math/rand, which is not random enough for
+      security: its next values can be worked out from a few earlier ones. Use crypto/rand
+      (rand.Read) instead.
+    metadata:
+      title: Security token made with math/rand
+      cwe: [CWE-338]
+    patterns:
+      - pattern-either:
+          - pattern: $NAME := <... rand.$FN(...) ...>
+          - pattern: $NAME = <... rand.$FN(...) ...>
+      - metavariable-regex:
+          metavariable: $FN
+          regex: ^(?:Int|Intn|Int31|Int31n|Int63|Int63n|Uint32|Uint64|Float32|Float64|Perm|Shuffle)$
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(?:token|secret|password|passwd|session|apikey|api_key|otp|nonce|resetcode)

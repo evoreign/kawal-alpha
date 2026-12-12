@@ -1,0 +1,43 @@
+{
+  "version": "1.30.2",
+  "results": [
+    {
+      "check_id": "js-ts.ssrf.request-to-outbound-url",
+      "path": "/tmp/kawal-taint-x/view/src/routes/proxy.ts",
+      "start": { "line": 10, "col": 32, "offset": 260 },
+      "end": { "line": 10, "col": 53, "offset": 281 },
+      "extra": {
+        "message": "An outgoing request's URL comes from request input.",
+        "metadata": { "title": "Outgoing request to a URL from request input", "cwe": ["CWE-918"] },
+        "severity": "ERROR",
+        "lines": "  const response = await fetch(String(req.query.url));",
+        "dataflow_trace": {
+          "taint_source": [
+            "CliLoc",
+            [
+              {
+                "path": "/tmp/kawal-taint-x/view/src/routes/proxy.ts",
+                "start": { "line": 10, "col": 39, "offset": 267 },
+                "end": { "line": 10, "col": 48, "offset": 276 }
+              },
+              "req.query"
+            ]
+          ],
+          "intermediate_vars": []
+        }
+      }
+    },
+    {
+      "check_id": "js-ts.sql-injection.string-built-query",
+      "path": "/tmp/kawal-taint-x/view/src/routes/users.ts",
+      "start": { "line": 10, "col": 24 },
+      "end": { "line": 10, "col": 90 },
+      "extra": {
+        "message": "This query's SQL text is built by pasting values into a string.",
+        "metadata": { "title": "SQL query built from strings", "cwe": ["CWE-89"] }
+      }
+    }
+  ],
+  "errors": [],
+  "paths": { "scanned": [] }
+}

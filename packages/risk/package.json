@@ -1,0 +1,15 @@
+{
+  "name": "@kawal/risk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Ranks a change's functions and files by where attention should go first, from the scan's facts.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/adapter-sdk": "workspace:*",
+    "@kawal/core": "workspace:*",
+    "@kawal/facts-diff": "workspace:*"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "RuleID": "generic-api-key",
+  "File": "/snapshot/a.ts",
+  "StartLine": 1,
+  "EndLine": 1,
+  "Secret": "x"
+}

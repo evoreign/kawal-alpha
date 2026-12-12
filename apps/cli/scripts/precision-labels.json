@@ -1,0 +1,288 @@
+{
+  "juice-shop": {
+    "commit": "717f5ef",
+    "findings": [
+      {
+        "file": "data/static/users.yml",
+        "rule": "generic-api-key",
+        "line": 88,
+        "verdict": "TP"
+      },
+      {
+        "file": "data/static/users.yml",
+        "rule": "generic-api-key",
+        "line": 151,
+        "verdict": "TP"
+      },
+      {
+        "file": "frontend/src/app/faucet/faucet.component.ts",
+        "rule": "generic-api-key",
+        "line": 34,
+        "verdict": "FP",
+        "note": "A public blockchain contract address, not a secret."
+      },
+      {
+        "file": "infrastructure/terraform/networking.tf",
+        "rule": "private-key",
+        "line": 171,
+        "verdict": "TP"
+      },
+      {
+        "file": "lib/insecurity.ts",
+        "rule": "private-key",
+        "line": 21,
+        "verdict": "TP"
+      },
+      {
+        "file": "lib/insecurity.ts",
+        "rule": "js-ts.redirect.allowlist-by-substring",
+        "line": 136,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/chat.ts",
+        "rule": "js-ts.xss.response-body-from-request-input",
+        "line": 218,
+        "verdict": "FP",
+        "note": "Server-sent-event stream of JSON from the model; not rendered as HTML."
+      },
+      {
+        "file": "routes/chat.ts",
+        "rule": "js-ts.xss.response-body-from-request-input",
+        "line": 228,
+        "verdict": "FP",
+        "note": "Server-sent-event stream of JSON from the model; not rendered as HTML."
+      },
+      {
+        "file": "routes/chat.ts",
+        "rule": "js-ts.xss.response-body-from-request-input",
+        "line": 241,
+        "verdict": "FP",
+        "note": "Server-sent-event stream of JSON from the model; not rendered as HTML."
+      },
+      {
+        "file": "routes/chat.ts",
+        "rule": "js-ts.xss.response-body-from-request-input",
+        "line": 259,
+        "verdict": "FP",
+        "note": "Server-sent-event stream of JSON from the model; not rendered as HTML."
+      },
+      {
+        "file": "routes/likeProductReviews.ts",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 25,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/likeProductReviews.ts",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 36,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/likeProductReviews.ts",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 43,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/login.ts",
+        "rule": "js-ts.sql-injection.string-built-query",
+        "line": 34,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/login.ts",
+        "rule": "generic-api-key",
+        "line": 64,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/profileImageFileUpload.ts",
+        "rule": "js-ts.path-traversal.request-to-file-path",
+        "line": 42,
+        "verdict": "FP",
+        "note": "The file name is the logged-in user id and an extension detected from the file content, not a value the request chooses."
+      },
+      {
+        "file": "routes/profileImageUrlUpload.ts",
+        "rule": "js-ts.ssrf.request-to-outbound-url",
+        "line": 24,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/profileImageUrlUpload.ts",
+        "rule": "js-ts.path-traversal.request-to-file-path",
+        "line": 29,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/search.ts",
+        "rule": "js-ts.sql-injection.string-built-query",
+        "line": 23,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/updateProductReviews.ts",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 18,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/userProfile.ts",
+        "rule": "js-ts.code-injection.eval-of-request-input",
+        "line": 65,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/userProfile.ts",
+        "rule": "js-ts.template-injection.template-from-request-input",
+        "line": 90,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/userProfile.ts",
+        "rule": "js-ts.xss.response-body-from-request-input",
+        "line": 101,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/vulnCodeFixes.ts",
+        "rule": "js-ts.path-traversal.request-to-file-path",
+        "line": 83,
+        "verdict": "TP"
+      },
+      {
+        "file": "routes/vulnCodeSnippet.ts",
+        "rule": "js-ts.path-traversal.request-to-file-path",
+        "line": 90,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.directory.listing-enabled",
+        "line": 269,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.directory.listing-enabled",
+        "line": 290,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.directory.listing-enabled",
+        "line": 294,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.directory.listing-enabled",
+        "line": 298,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.directory.listing-enabled",
+        "line": 302,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.rate-limit.key-from-forwarded-header",
+        "line": 374,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.ts",
+        "rule": "js-ts.route.guard-commented-out",
+        "line": 398,
+        "verdict": "TP"
+      },
+      {
+        "file": "terraform/networking.tf",
+        "rule": "private-key",
+        "line": 171,
+        "verdict": "TP"
+      }
+    ]
+  },
+  "nodegoat": {
+    "commit": "c5cb68a",
+    "findings": [
+      {
+        "file": "app/data/allocations-dao.js",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 86,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/data/user-dao.js",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 91,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/data/user-dao.js",
+        "rule": "js-ts.nosql-injection.query-built-from-request-input",
+        "line": 104,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/routes/contributions.js",
+        "rule": "js-ts.code-injection.eval-of-request-input",
+        "line": 32,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/routes/contributions.js",
+        "rule": "js-ts.code-injection.eval-of-request-input",
+        "line": 33,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/routes/contributions.js",
+        "rule": "js-ts.code-injection.eval-of-request-input",
+        "line": 34,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/routes/index.js",
+        "rule": "js-ts.open-redirect.redirect-to-request-input",
+        "line": 72,
+        "verdict": "TP"
+      },
+      {
+        "file": "app/routes/profile.js",
+        "rule": "js-ts.regex.catastrophic-backtracking",
+        "line": 59,
+        "verdict": "TP"
+      },
+      {
+        "file": "artifacts/cert/server.key",
+        "rule": "private-key",
+        "line": 1,
+        "verdict": "TP"
+      },
+      {
+        "file": "config/env/development.js",
+        "rule": "generic-api-key",
+        "line": 6,
+        "verdict": "TP"
+      },
+      {
+        "file": "config/env/test.js",
+        "rule": "generic-api-key",
+        "line": 6,
+        "verdict": "TP"
+      },
+      {
+        "file": "server.js",
+        "rule": "js-ts.template.autoescape-disabled",
+        "line": 135,
+        "verdict": "TP"
+      }
+    ]
+  }
+}

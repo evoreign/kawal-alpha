@@ -1,0 +1,52 @@
+rules:
+  - id: go.sql-injection.query-from-request-input
+    languages: [go]
+    severity: ERROR
+    message: >-
+      This query's SQL text contains a value from the request. A value with a quote in it can
+      rewrite the query. Pass the value as a query parameter (a placeholder, ?) instead of building the text.
+    metadata:
+      title: SQL query built from request input
+      cwe: [CWE-89]
+    mode: taint
+    pattern-sources:
+      # net/http (and chi, gorilla/mux): values of the incoming request, named r, req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $R.URL.Query().Get(...)
+              - pattern: $R.FormValue(...)
+              - pattern: $R.PostFormValue(...)
+              - pattern: $R.Header.Get(...)
+              - pattern: $R.URL.Path
+              - pattern: $R.URL.RawQuery
+              - pattern: mux.Vars($R)
+              - pattern: chi.URLParam($R, ...)
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(?:r|req|request)$
+      # gin: the context, named c or ctx.
+      - patterns:
+          - pattern-either:
+              - pattern: $C.Query(...)
+              - pattern: $C.Param(...)
+              - pattern: $C.PostForm(...)
+              - pattern: $C.GetHeader(...)
+          - metavariable-regex:
+              metavariable: $C
+              regex: ^(?:c|ctx)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.Query($Q, ...)
+              - pattern: $DB.QueryRow($Q, ...)
+              - pattern: $DB.Exec($Q, ...)
+              - pattern: $DB.QueryContext($CTX, $Q, ...)
+              - pattern: $DB.QueryRowContext($CTX, $Q, ...)
+              - pattern: $DB.ExecContext($CTX, $Q, ...)
+          - focus-metavariable: $Q
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern: strconv.Atoi(...)
+              - pattern: strconv.ParseInt(...)
+              - pattern: strconv.ParseFloat(...)

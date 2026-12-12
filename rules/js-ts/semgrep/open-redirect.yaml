@@ -1,0 +1,90 @@
+rules:
+  - id: js-ts.open-redirect.redirect-to-request-input
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: >-
+      The address a response redirects to comes from request input. An attacker can send people
+      from your site to a look-alike page, for example in a phishing link that starts with your
+      domain. Redirect only to paths written in the code, or to hosts on an allowlist.
+    metadata:
+      title: Redirect to an address from request input
+      cwe: [CWE-601]
+    mode: taint
+    pattern-sources:
+      # Express (and similar): the incoming request, named req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $REQ.params
+              - pattern: $REQ.query
+              - pattern: $REQ.body
+              - pattern: $REQ.headers
+              - pattern: $REQ.cookies
+              - pattern: $REQ.get(...)
+              - pattern: $REQ.header(...)
+          - metavariable-regex:
+              metavariable: $REQ
+              regex: ^(?:req|request)$
+      # NestJS: handler parameters filled from the request.
+      - patterns:
+          - pattern-inside: |
+              function $HANDLER(..., @$DECORATOR(...) $PARAM, ...) { ... }
+          - metavariable-regex:
+              metavariable: $DECORATOR
+              regex: ^(?:Param|Query|Body|Headers)$
+          - pattern: $PARAM
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $RES.redirect($URL)
+              - pattern: $RES.redirect($STATUS, $URL)
+              - pattern: $RES.location($URL)
+          - metavariable-regex:
+              metavariable: $RES
+              regex: ^(?:res|response)$
+          - focus-metavariable: $URL
+    pattern-sanitizers:
+      # A path written in the code (one slash, then a name) with request input only after it:
+      # the host cannot change. A second slash or a backslash after the first would make it a
+      # host, so only a letter, digit, or dash may follow the leading slash.
+      - patterns:
+          - pattern-either:
+              - pattern: '`...`'
+              - pattern: '"..." + $REST'
+          - pattern: $LITERAL
+          - metavariable-regex:
+              metavariable: $LITERAL
+              regex: ^[`'"]/[A-Za-z0-9-]
+      # The address is only used after a check that leaves when its host isn't on an allowlist.
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  if ($COND) { ... return ...; }
+                  ...
+              - pattern-inside: |
+                  if ($COND) { ... return; }
+                  ...
+              - pattern-inside: |
+                  if ($COND) { ... throw $ERROR; }
+                  ...
+              - pattern-inside: |
+                  if ($COND) return ...;
+                  ...
+              - pattern-inside: |
+                  if ($COND) return;
+                  ...
+              - pattern-inside: |
+                  if ($COND) throw $ERROR;
+                  ...
+          - metavariable-pattern:
+              metavariable: $COND
+              patterns:
+                - pattern: '!$ALLOW.$CHECK($U.$PART)'
+                - pattern-not-inside: '$LEFT && $RIGHT'
+                - pattern-not-inside: '$TEST ? $THEN : $ELSE'
+                - metavariable-regex:
+                    metavariable: $CHECK
+                    regex: ^(?:has|includes)$
+                - metavariable-regex:
+                    metavariable: $PART
+                    regex: ^(?:hostname|host)$
+          - pattern: $U

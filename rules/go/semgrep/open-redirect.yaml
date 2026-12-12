@@ -1,0 +1,43 @@
+rules:
+  - id: go.open-redirect.redirect-to-request-input
+    languages: [go]
+    severity: WARNING
+    message: >-
+      The address a response redirects to comes from request input. An attacker can send people
+      from your site to a look-alike page, for example in a phishing link that starts with your
+      domain. Redirect only to paths written in the code, or to hosts on an allowlist.
+    metadata:
+      title: Redirect to an address from request input
+      cwe: [CWE-601]
+    mode: taint
+    pattern-sources:
+      # net/http (and chi, gorilla/mux): values of the incoming request, named r, req or request.
+      - patterns:
+          - pattern-either:
+              - pattern: $R.URL.Query().Get(...)
+              - pattern: $R.FormValue(...)
+              - pattern: $R.PostFormValue(...)
+              - pattern: $R.Header.Get(...)
+              - pattern: $R.URL.Path
+              - pattern: $R.URL.RawQuery
+              - pattern: mux.Vars($R)
+              - pattern: chi.URLParam($R, ...)
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(?:r|req|request)$
+      # gin: the context, named c or ctx.
+      - patterns:
+          - pattern-either:
+              - pattern: $C.Query(...)
+              - pattern: $C.Param(...)
+              - pattern: $C.PostForm(...)
+              - pattern: $C.GetHeader(...)
+          - metavariable-regex:
+              metavariable: $C
+              regex: ^(?:c|ctx)$
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: http.Redirect($W, $R2, $URL, ...)
+              - pattern: $C2.Redirect($CODE, $URL)
+          - focus-metavariable: $URL

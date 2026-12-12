@@ -1,0 +1,8 @@
+# Kawal's gitleaks config, baked into the analyze image as /opt/kawal/gitleaks.toml. Kawal always
+# passes it with --config, so a scanned repository's own .gitleaks.toml is never used. The
+# gitleaks version is fixed by the Dockerfile (pinned release, checked by SHA-256).
+title = 'Kawal'
+
+[extend]
+# gitleaks' built-in rules for that version.
+useDefault = true

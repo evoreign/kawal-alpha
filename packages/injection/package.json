@@ -1,0 +1,13 @@
+{
+  "name": "@kawal/injection",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Finds text in a repository that tries to steer an AI reader: hidden characters, instructions aimed at a reviewer, hidden comments.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*"
+  }
+}

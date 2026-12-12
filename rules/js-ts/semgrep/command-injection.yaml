@@ -1,0 +1,77 @@
+rules:
+  - id: js-ts.command-injection.string-built-shell-command
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      This shell command is built by pasting values into a string. A value containing a semicolon,
+      a pipe, or a command substitution runs other commands. Use execFile or spawn with an argument
+      array (no shell) instead.
+    metadata:
+      title: Shell command built from strings
+      cwe: [CWE-78]
+    patterns:
+      # exec and execSync from child_process run their argument through a shell. Each import
+      # form is matched with its own call shape, so a same-named method elsewhere
+      # (RegExp.prototype.exec) never counts.
+      - pattern-either:
+          - patterns:
+              - pattern-inside: |
+                  import { ..., $FN, ... } from "$MOD";
+                  ...
+              - pattern: $FN($CMD, ...)
+          - patterns:
+              - pattern-inside: |
+                  import { ..., $FN as $ALIAS, ... } from "$MOD";
+                  ...
+              - pattern: $ALIAS($CMD, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      import $NS from "$MOD";
+                      ...
+                  - pattern-inside: |
+                      import * as $NS from "$MOD";
+                      ...
+                  - pattern-inside: |
+                      $NS = require("$MOD");
+                      ...
+              - pattern: $NS.$FN($CMD, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      const { ..., $FN, ... } = require("$MOD");
+                      ...
+                  - pattern-inside: |
+                      var { ..., $FN, ... } = require("$MOD");
+                      ...
+              - pattern: $FN($CMD, ...)
+      - metavariable-regex:
+          metavariable: $MOD
+          regex: ^(?:node:)?child_process$
+      - metavariable-regex:
+          metavariable: $FN
+          regex: ^(?:exec|execSync)$
+      # The command (the call found above) is a string with values pasted in, at the call or in a
+      # variable just before.
+      - pattern-either:
+          - pattern: $CALLEE(`...${$X}...`, ...)
+          - pattern: $CALLEE("..." + $X, ...)
+          - pattern: $CALLEE($X + "...", ...)
+          - patterns:
+              - pattern-either:
+                  - pattern-inside: |
+                      $CMD = `...${$X}...`;
+                      ...
+                  - pattern-inside: |
+                      $CMD = "..." + $X;
+                      ...
+                  - pattern-inside: |
+                      $CMD = $X + "...";
+                      ...
+              - pattern: $CALLEE($CMD, ...)
+      # A pasted-in constant string can't carry input.
+      - metavariable-pattern:
+          metavariable: $X
+          patterns:
+            - pattern: $VALUE
+            - pattern-not: '"..."'

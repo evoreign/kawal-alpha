@@ -1,0 +1,13 @@
+{
+  "name": "@kawal/adapter-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "description": "LanguageAdapter interface, canonical symbol IDs, and the adapter conformance kit.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*"
+  }
+}

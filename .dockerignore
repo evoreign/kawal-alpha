@@ -1,0 +1,7 @@
+# Build context for deploy/images/*: sources only. Dependencies are installed inside the build.
+**/node_modules
+.git
+coverage
+.vitest
+bench
+fixtures

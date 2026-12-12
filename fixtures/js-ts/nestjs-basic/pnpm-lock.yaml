@@ -1,0 +1,32 @@
+lockfileVersion: '9.0'
+
+importers:
+  .:
+    dependencies:
+      '@nestjs/common':
+        specifier: 10.3.0
+        version: 10.3.0
+      '@nestjs/core':
+        specifier: 10.3.0
+        version: 10.3.0
+      axios:
+        specifier: 0.21.1
+        version: 0.21.1
+      class-validator:
+        specifier: 0.14.1
+        version: 0.14.1
+      typeorm:
+        specifier: 0.3.20
+        version: 0.3.20
+
+packages:
+  '@nestjs/common@10.3.0':
+    resolution: {integrity: sha512-fixture}
+  '@nestjs/core@10.3.0':
+    resolution: {integrity: sha512-fixture}
+  axios@0.21.1:
+    resolution: {integrity: sha512-fixture}
+  class-validator@0.14.1:
+    resolution: {integrity: sha512-fixture}
+  typeorm@0.3.20:
+    resolution: {integrity: sha512-fixture}

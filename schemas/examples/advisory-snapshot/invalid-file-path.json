@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ecosystems": [
+    {
+      "ecosystem": "npm",
+      "osvEcosystem": "npm",
+      "sourceDate": "",
+      "archiveSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "file": "../../etc/passwd",
+      "fileSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "packages": 1,
+      "advisories": 1
+    }
+  ]
+}

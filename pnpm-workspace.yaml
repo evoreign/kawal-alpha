@@ -1,0 +1,35 @@
+# Workspace layout: see docs/conventions/project-structure.md
+packages:
+  - packages/*
+  - apps/*
+  - adapters/*
+
+# Supply-chain policy (SECURITY SEC-10, docs/conventions/dependencies.md)
+minimumReleaseAge: 4320 # minutes (3 days): new releases wait before they can be installed
+trustPolicy: no-downgrade # fail if a package's publish trust level drops (e.g. loses provenance)
+blockExoticSubdeps: true # transitive dependencies may not come from git or tarball URLs
+strictDepBuilds: true # fail on any dependency build script that has not been reviewed below
+allowBuilds: {} # every dependency install script must be reviewed and listed here; none are allowed today
+engineStrict: true
+savePrefix: '' # pin exact versions
+
+# Single version policy: every dependency version lives in this catalog and packages
+# reference it with "catalog:". `pnpm add` refuses versions outside the catalog.
+catalogMode: strict
+catalog:
+  ajv: 8.20.0
+  '@eslint/js': 10.0.1
+  '@types/node': 24.19.2 # types match the minimum supported Node (24), not the dev runtime (26)
+  '@vscode/tree-sitter-wasm': 0.3.1 # tree-sitter runtime + JS/TS/TSX (and other) grammars as WebAssembly; no install scripts
+  '@typescript/native': npm:typescript@7.0.2 # TypeScript 7 native compiler: provides `tsc`
+  dependency-cruiser: 18.6.0
+  eslint: 10.12.0
+  globals: 17.13.0
+  json-schema-to-typescript: 16.0.0
+  prettier: 3.9.10
+  typescript: npm:@typescript/typescript6@6.0.2 # TypeScript 6 API for tools (typescript-eslint); provides `tsc6`
+  typescript-eslint: 8.71.2
+  vite: 8.3.4
+  vitest: 5.0.4
+  yaml: 2.9.1 # .kawal.yml parsing (ISC, no dependencies, no install scripts)
+  railway: 3.16.0

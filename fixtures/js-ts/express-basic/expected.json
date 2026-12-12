@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "fixture": "js-ts/express-basic",
+  "description": "Express API with seeded injection, traversal, SSRF, missing-auth, vulnerable-dependency, and hard-coded-secret bugs, each next to a safe look-alike.",
+  "scan": {
+    "files": 12,
+    "adapters": [{ "id": "js-ts", "coverageTier": 3, "files": 10 }]
+  },
+  "vulnerabilities": [
+    {
+      "id": "sqli-user-search",
+      "kind": "taint",
+      "cwe": "CWE-89",
+      "location": { "file": "src/routes/users.ts", "startLine": 10, "endLine": 10 },
+      "source": { "file": "src/routes/users.ts", "startLine": 9, "endLine": 9 },
+      "summary": "req.query.name is interpolated into a SQL string passed to db.query.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "command-injection-ping",
+      "kind": "taint",
+      "cwe": "CWE-78",
+      "location": { "file": "src/routes/tools.ts", "startLine": 12, "endLine": 12 },
+      "source": { "file": "src/routes/tools.ts", "startLine": 11, "endLine": 11 },
+      "summary": "req.query.host is interpolated into a shell command run by exec.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "path-traversal-raw-file",
+      "kind": "taint",
+      "cwe": "CWE-22",
+      "location": { "file": "src/routes/files.ts", "startLine": 11, "endLine": 11 },
+      "summary": "req.params.name is joined to the upload directory without normalization, so ../ escapes it.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "ssrf-proxy",
+      "kind": "taint",
+      "cwe": "CWE-918",
+      "location": { "file": "src/routes/proxy.ts", "startLine": 10, "endLine": 10 },
+      "summary": "req.query.url is fetched with no allowlist, reaching internal services and cloud metadata.",
+      "requirement": "FR-TAINT-01",
+      "minimumTier": 3
+    },
+    {
+      "id": "missing-auth-delete-user",
+      "kind": "authz",
+      "cwe": "CWE-862",
+      "location": { "file": "src/routes/users.ts", "startLine": 19, "endLine": 19 },
+      "summary": "DELETE /users/:id has no requireAuth, unlike every sibling route.",
+      "requirement": "FR-AUTH-01",
+      "minimumTier": 1
+    },
+    {
+      "id": "dep-lodash-template",
+      "kind": "dep_cve",
+      "cwe": "CWE-94",
+      "advisory": "CVE-2021-23337",
+      "location": { "file": "package.json", "startLine": 10, "endLine": 10 },
+      "summary": "lodash 4.17.15 is affected by CVE-2021-23337 (GHSA-35jh-r3h4-6jhm, command injection in _.template; fixed in 4.17.21). The vulnerable function is reachable from POST /tools/greeting (src/routes/tools.ts:28).",
+      "requirement": "FR-SCA-02",
+      "minimumTier": 3
+    },
+    {
+      "id": "hardcoded-jwt-secret",
+      "kind": "secret",
+      "cwe": "CWE-798",
+      "location": { "file": "src/config.ts", "startLine": 7, "endLine": 7 },
+      "summary": "JWT signing secret hard-coded in source (a synthetic value made for this fixture; see README).",
+      "requirement": "FR-SEC-01",
+      "minimumTier": 3
+    }
+  ],
+  "safe": [
+    {
+      "id": "sqli-parameterized-by-id",
+      "resembles": "CWE-89",
+      "location": { "file": "src/routes/users.ts", "startLine": 15, "endLine": 15 },
+      "summary": "User input is a bound query parameter ($1)."
+    },
+    {
+      "id": "command-execfile-validated",
+      "resembles": "CWE-78",
+      "location": { "file": "src/routes/tools.ts", "startLine": 22, "endLine": 22 },
+      "summary": "execFile with an argument array (no shell), after an allowlist regex."
+    },
+    {
+      "id": "path-basename-root",
+      "resembles": "CWE-22",
+      "location": { "file": "src/routes/files.ts", "startLine": 16, "endLine": 16 },
+      "summary": "basename strips directories and sendFile's root option confines the path."
+    },
+    {
+      "id": "ssrf-allowlisted-host",
+      "resembles": "CWE-918",
+      "location": { "file": "src/routes/proxy.ts", "startLine": 19, "endLine": 19 },
+      "summary": "Only https URLs to allowlisted hosts are fetched, and redirects are refused."
+    }
+  ]
+}

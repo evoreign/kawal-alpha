@@ -1,0 +1,14 @@
+{
+  "name": "@kawal/report",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure rendering of a scan result: the copy-paste review report, the audit report, the status line.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@kawal/core": "workspace:*",
+    "@kawal/facts-diff": "workspace:*"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "express-basic",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kawal fixture: a small Express API with seeded vulnerabilities. Never install or run.",
+  "main": "src/app.ts",
+  "dependencies": {
+    "express": "4.19.2",
+    "jsonwebtoken": "9.0.2",
+    "lodash": "4.17.15",
+    "pg": "8.11.3"
+  }
+}

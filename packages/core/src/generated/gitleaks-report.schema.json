@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:kawal:schema:gitleaks-report:1",
+  "title": "GitleaksReport",
+  "description": "The JSON report of gitleaks 8.x (`--report-format json`), third-party tool output read inside the analyze stage. Only the fields Kawal uses are described; others are allowed because the format belongs to gitleaks. The report contains raw secret values (Secret, Match): they never leave the stage.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/GitleaksFinding" },
+  "$defs": {
+    "GitleaksFinding": {
+      "title": "GitleaksFinding",
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["RuleID", "File", "StartLine", "EndLine", "Secret"],
+      "properties": {
+        "RuleID": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+        "Description": { "type": "string" },
+        "File": { "type": "string", "minLength": 1 },
+        "StartLine": { "type": "integer", "minimum": 1 },
+        "EndLine": { "type": "integer", "minimum": 1 },
+        "StartColumn": { "type": "integer", "minimum": 0 },
+        "EndColumn": { "type": "integer", "minimum": 0 },
+        "Secret": { "type": "string", "minLength": 1 },
+        "Entropy": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}
