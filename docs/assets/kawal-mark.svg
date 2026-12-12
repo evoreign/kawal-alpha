@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Kawal">
+  <!-- The K: stem and upper arm, in paper (or ink on light backgrounds). -->
+  <rect x="14" y="12" width="18" height="76" fill="#F4F1EA"/>
+  <polygon points="32,43 69,12 92,12 32,63" fill="#F4F1EA"/>
+  <!-- The check, in safety amber, where the K's lower leg would be. -->
+  <path d="M39 61 L56 79 L91 37" fill="none" stroke="#FFB21A" stroke-width="16" stroke-linejoin="miter" stroke-miterlimit="10"/>
+</svg>
