@@ -556,6 +556,63 @@ describe('FR-AI-13: dismissed AI items are hidden and counted', () => {
   });
 });
 
+describe('FR-AI-19: a dismissed item stays dismissed when the model raises it again another way', () => {
+  const key = dismissKey(ITEM.file, ITEM.quote);
+  // The same concern a second time: another quoted line, other words.
+  const again = {
+    file: 'src/pay.ts',
+    line: 3,
+    quote: 'order.total / 1000;',
+    problem:
+      'The fee is divided by 1000 rather than 10000, so the charge passed here is too large.',
+  };
+  // A later push changes the prompt, so the answer is not the cached one.
+  const pushed = {
+    diff: DIFF.replaceAll('import x from "x";', 'import z from "z";'),
+    files: [
+      { path: 'src/pay.ts', content: FILE.replace('import x from "x";', 'import z from "z";') },
+    ],
+  };
+  const second = () =>
+    setup({
+      input: pushed,
+      replyFn: (request) =>
+        request.prompt.includes('Mission: find security') ? reply([]) : reply([again]),
+    });
+
+  it('hides the restated item, says so, and shows it again after /kawal undismiss', async () => {
+    const first = setup();
+    expect((await runAiReview(first.deps, first.request)).items).toBe(1);
+    state.dismissAiItem(7, key, { author: 'maya', reason: 'intended', pullNumber: 12 });
+
+    const hidden = second();
+    const result = await runAiReview(hidden.deps, hidden.request);
+    expect(result.items).toBe(0);
+    expect(result.section).toContain('1 dismissed');
+    expect(result.section).toContain('matches an item dismissed earlier');
+    expect(result.section).not.toContain('too large');
+    // The original key is still known to this pull request, so undismiss works.
+    expect(state.hasAiItemKey(hidden.request.ref, key)).toBe(true);
+
+    state.undismissAiItem(7, key, 'maya');
+    const back = second();
+    expect((await runAiReview(back.deps, back.request)).items).toBe(1);
+  });
+
+  it('does not carry a dismissal to another pull request of the repository', async () => {
+    const first = setup();
+    await runAiReview(first.deps, first.request);
+    state.dismissAiItem(7, key, { author: 'maya', reason: 'intended', pullNumber: 12 });
+    const other = setup({
+      input: pushed,
+      replyFn: (request) =>
+        request.prompt.includes('Mission: find security') ? reply([]) : reply([again]),
+    });
+    const moved = { ...other.request, ref: { ...other.request.ref, pullNumber: 99 } };
+    expect((await runAiReview(other.deps, moved)).items).toBe(1);
+  });
+});
+
 describe('L3: a restart does not leave the AI check spinning', () => {
   it('keeps the open check while the review runs and clears it when it ends', async () => {
     let during: unknown;
@@ -932,10 +989,11 @@ describe('FR-AI-18: review memory tells the next review about earlier items', ()
     expect(third.provider.requests[0]?.prompt).not.toContain('<review_memory>');
   });
 
-  it('stores nothing and says nothing when the setting is off', async () => {
+  it('says nothing to the model when the setting is off (FR-AI-19 still keeps the items, for matching)', async () => {
     const first = setup({ extra: { template: 'v2' } });
     await runAiReview(first.deps, first.request);
-    expect(state.aiItemMemory(first.request.ref)).toEqual([]);
+    expect(first.provider.requests[0]?.prompt).not.toContain('<review_memory>');
+    expect(state.aiItemMemory(first.request.ref)).toHaveLength(1);
   });
 });
 

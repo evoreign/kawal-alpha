@@ -13,7 +13,8 @@ const NAMED_AREAS = new Set(['packages', 'apps', 'adapters', 'tools']);
 
 /** Directories never scanned. Third-party research scripts are kept as written. */
 const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'dist', 'coverage', '.vitest']);
-const SKIPPED_PATHS = new Set(['tools/research']);
+// The alpha overlay's links point at the alpha repo's root, not this one.
+const SKIPPED_PATHS = new Set(['tools/research', 'tools/alpha-export/overlay']);
 /** Only the top-level files (AGENTS.md, README.md) of these are scanned: their subfolders hold hostile sample code. */
 const SHALLOW_DIRECTORIES = new Set(['fixtures']);
 

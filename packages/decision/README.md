@@ -11,24 +11,25 @@ The AI review lane (ADR-016, accepted): prompt builder, reply parser, mechanical
 
 ## Requirements covered
 
-| ID        | Status                                                                                               | Tests                                                         |
-| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| FR-AI-03  | Done (failures are values, never thrown)                                                             | `src/review.test.ts`                                          |
-| FR-AI-05  | Done (prompt builder; opt-in `review-v2`: data first, cache marker)                                  | `src/decision.test.ts`                                        |
-| FR-AI-06  | Done (budget check, cache key, cache use)                                                            | `src/decision.test.ts`, `src/review.test.ts`                  |
-| FR-AI-07  | Done (reply parser, mechanical checks, one retry)                                                    | `src/decision.test.ts`, `src/review.test.ts`                  |
-| FR-AI-08  | Done (a call record per call, no prompt kept)                                                        | `src/review.test.ts`                                          |
-| FR-AI-09  | Done (provider interface, OpenRouter, fake)                                                          | `src/review.test.ts`                                          |
-| FR-AI-16  | Done (extra pass `lens`/`rescue`, depth gate; off by default)                                        | `src/pass.test.ts`, `apps/control/src/ai-review.test.ts`      |
-| FR-AI-17  | Done (stated intent block in the v2 prompt; off by default)                                          | `src/intent.test.ts`, `apps/control/src/ai-review.test.ts`    |
-| FR-AI-18  | Done (review memory: `selectMemory`, `memoryText`; off by default)                                   | `src/memory.test.ts`, `apps/control/src/ai-review.test.ts`    |
-| FR-DEC-07 | Done (`DecisionProvider`, `createRuleProvider`, `createJevProvider`)                                 | `src/decide.test.ts`                                          |
-| FR-DEC-08 | Done (`decisionCacheKey`; the cache itself is in `apps/control`)                                     | `src/decide.test.ts`                                          |
-| FR-DEC-11 | Done (shadow request, rules, ordering, log line)                                                     | `src/decide.test.ts`                                          |
-| FR-DEC-12 | Done (`orderBy`, `gateOr`)                                                                           | `src/decide.test.ts`                                          |
-| FR-DEC-13 | Done (`codeLinesChanged`, `p75`, `sizeGate`)                                                         | `src/decide.test.ts`                                          |
-| FR-DEC-14 | Done (`createClairicExtractor`, `parseFacts`, `buildOrderRequest(items, facts)`)                     | `src/clairic.test.ts`                                         |
-| SEC-04    | Partly (text fenced as data in any case or spacing; red-team cases in `fixtures/attacks/ai-review/`) | `src/decision.test.ts`, `apps/control/src/ai-attacks.test.ts` |
+| ID        | Status                                                                                                  | Tests                                                         |
+| --------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| FR-AI-03  | Done (failures are values, never thrown)                                                                | `src/review.test.ts`                                          |
+| FR-AI-05  | Done (prompt builder; opt-in `review-v2`: data first, cache marker)                                     | `src/decision.test.ts`                                        |
+| FR-AI-06  | Done (budget check, cache key, cache use)                                                               | `src/decision.test.ts`, `src/review.test.ts`                  |
+| FR-AI-07  | Done (reply parser, mechanical checks, one retry)                                                       | `src/decision.test.ts`, `src/review.test.ts`                  |
+| FR-AI-08  | Done (a call record per call, no prompt kept)                                                           | `src/review.test.ts`                                          |
+| FR-AI-09  | Done (provider interface, OpenRouter, fake)                                                             | `src/review.test.ts`                                          |
+| FR-AI-16  | Done (extra pass `lens`/`rescue`, depth gate; off by default)                                           | `src/pass.test.ts`, `apps/control/src/ai-review.test.ts`      |
+| FR-AI-17  | Done (stated intent block in the v2 prompt; off by default)                                             | `src/intent.test.ts`, `apps/control/src/ai-review.test.ts`    |
+| FR-AI-19  | Done (`matchDismissed`, `claimSimilarity` in `similar.ts`; `checkItems` hides restated dismissed items) | `src/similar.test.ts`                                         |
+| FR-AI-18  | Done (review memory: `selectMemory`, `memoryText`; off by default)                                      | `src/memory.test.ts`, `apps/control/src/ai-review.test.ts`    |
+| FR-DEC-07 | Done (`DecisionProvider`, `createRuleProvider`, `createJevProvider`)                                    | `src/decide.test.ts`                                          |
+| FR-DEC-08 | Done (`decisionCacheKey`; the cache itself is in `apps/control`)                                        | `src/decide.test.ts`                                          |
+| FR-DEC-11 | Done (shadow request, rules, ordering, log line)                                                        | `src/decide.test.ts`                                          |
+| FR-DEC-12 | Done (`orderBy`, `gateOr`)                                                                              | `src/decide.test.ts`                                          |
+| FR-DEC-13 | Done (`codeLinesChanged`, `p75`, `sizeGate`)                                                            | `src/decide.test.ts`                                          |
+| FR-DEC-14 | Done (`createClairicExtractor`, `parseFacts`, `buildOrderRequest(items, facts)`)                        | `src/clairic.test.ts`                                         |
+| SEC-04    | Partly (text fenced as data in any case or spacing; red-team cases in `fixtures/attacks/ai-review/`)    | `src/decision.test.ts`, `apps/control/src/ai-attacks.test.ts` |
 
 The requirements are in PRD §4.22. `createOpenRouterProvider` takes a `Transport` function, which `apps/control` supplies and which adds the key, the base URL and the timeout (SEC-12; the determinism rule bans `fetch` in `packages/`). The control-plane job that uses all this is in `apps/control` (see its README, "The AI review").
 

@@ -11,4 +11,4 @@ Repository scripts. Rules for writing them: AGENTS.md.
 | `agent-hooks/format-edited-file.mjs` | Claude Code PostToolUse hook (`.claude/settings.json`)           | Formats each file Claude writes or edits with Prettier; reports parse errors to Claude                                                                                    |
 | `research/coderabbit-export/`        | See the scripts' headers                                         | Exports CodeRabbit PR comments for competitor research (docs/COMPETITOR-CODERABBIT.md)                                                                                    |
 
-| `export-alpha.mjs` | `pnpm export:alpha <outDir> [--ref] [--commit]` | Scrubbed snapshot for the invite-only alpha repo: excludes private files, scans for secrets and private names, adds license files. See docs/release-process.md |
+| `export-alpha.mjs` | `pnpm export:alpha <outDir> [--ref] [--commit]` | Scrubbed snapshot for the public alpha repo: excludes private files, scans for secrets and private names, adds license files. See docs/release-process.md |

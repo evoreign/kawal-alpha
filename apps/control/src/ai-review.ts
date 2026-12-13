@@ -434,22 +434,23 @@ async function reviewUnderCheck(
     staticFindings: staticFindingsOf(request.outcome),
     // A6: dismissed items (FR-AI-13) leave before the cap, so the ones past it can be seen.
     dismissed: state.aiDismissedKeys(ref.repositoryId),
+    // FR-AI-19: the dismissed items of this pull request, to match a reworded or moved one.
+    dismissedItems: state.aiItemMemory(ref),
   });
   const shown = checked.items.map((item) => ({ item, key: dismissKey(item.file, item.quote) }));
   const dismissed = checked.dismissedKeys.length;
   state.setAiItemKeys(ref, [...shown.map((k) => k.key), ...checked.dismissedKeys]);
-  if (memoryOn) {
-    state.setAiItemMemory(
-      ref,
-      shown.map(({ item, key }) => ({
-        key,
-        file: item.file,
-        line: item.line,
-        quote: item.quote,
-        problem: item.problem,
-      })),
-    );
-  }
+  // Kept even when the prompt memory is off: FR-AI-19 needs the dismissed items' place and claim.
+  state.setAiItemMemory(
+    ref,
+    shown.map(({ item, key }) => ({
+      key,
+      file: item.file,
+      line: item.line,
+      quote: item.quote,
+      problem: item.problem,
+    })),
+  );
   // FR-DEC-13, FR-DEC-11: records the size, and in shadow mode logs Jev next to the rules. In order
   // mode (FR-DEC-15) it also returns Jev's order, which only reorders the items shown: none is
   // added or removed, and no tier, status or gate changes.
@@ -483,6 +484,7 @@ async function reviewUnderCheck(
   const section = renderAiSection({
     items: shown.map((k) => ({ ...k.item, key: k.key })),
     dismissed,
+    dismissedSimilar: checked.dismissedSimilar,
     omitted: checked.omitted,
     notReviewed: input.notReviewed,
     diffOnly: input.diffOnly,

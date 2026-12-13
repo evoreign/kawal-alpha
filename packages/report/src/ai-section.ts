@@ -19,6 +19,8 @@ export interface AiSectionInput {
   readonly omitted: number;
   /** Items a person dismissed (FR-AI-13): hidden, and only counted. */
   readonly dismissed?: number;
+  /** Of those, how many were hidden only because they restate a dismissed item (FR-AI-19). */
+  readonly dismissedSimilar?: number;
   /** Files the AI lane did not read (or read only as a diff), and why: a cut is never silent. */
   readonly notReviewed: readonly { readonly path: string; readonly reason: string }[];
   readonly diffOnly: readonly string[];
@@ -55,6 +57,7 @@ export function renderAiSection(input: AiSectionInput): string {
     '> **🤖 AI review [LLM]**: suspicions from a language model that read the diff and the changed files. They are not facts and they never block a merge. Check each one before acting.',
   ];
   const dismissed = input.dismissed ?? 0;
+  const similar = Math.min(input.dismissedSimilar ?? 0, dismissed);
   if (input.items.length === 0) {
     lines.push(
       '',
@@ -79,7 +82,7 @@ export function renderAiSection(input: AiSectionInput): string {
   if (dismissed > 0) {
     lines.push(
       '',
-      `${String(dismissed)} dismissed (\`/kawal undismiss <id>\` brings one back; a dismissed item returns if its quoted code changes).`,
+      `${String(dismissed)} dismissed (\`/kawal undismiss <id>\` brings one back; a dismissed item returns if its quoted code changes).${similar > 0 ? ` ${String(similar)} of them ${similar === 1 ? 'is' : 'are'} hidden because ${similar === 1 ? 'it matches' : 'they match'} an item dismissed earlier on this pull request (same file, nearby line, similar claim): undismiss that one to see ${similar === 1 ? 'it' : 'them'} again.` : ''}`,
     );
   }
   if (input.omitted > 0) {

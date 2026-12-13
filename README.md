@@ -11,8 +11,8 @@
 
 <p align="center">
   <img alt="status: early alpha" src="https://img.shields.io/badge/status-early%20alpha-FFB21A?style=flat-square">
-  <img alt="invite only" src="https://img.shields.io/badge/access-invite%20only-0E1420?style=flat-square">
-  <img alt="license: PolyForm Internal Use" src="https://img.shields.io/badge/license-PolyForm%20Internal%20Use-1A2333?style=flat-square">
+  <img alt="free" src="https://img.shields.io/badge/price-free-0E1420?style=flat-square">
+  <img alt="license: Apache-2.0 with Commons Clause" src="https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-1A2333?style=flat-square">
   <img alt="self-hosted" src="https://img.shields.io/badge/runs%20on-your%20own%20infra-3FB950?style=flat-square">
 </p>
 
@@ -23,11 +23,11 @@ Kawal reads each pull request and tells you, in plain words, what could be a sec
 It works in two steps:
 
 1. **Facts.** Deterministic scanners check the change in a fresh, throwaway machine: code rules, data-flow (taint), secrets, and known-vulnerable dependencies. Each finding comes from a rule you can read. These findings set the pass/fail check.
-2. **A second opinion.** An AI reviewer then reads the risky parts of the diff, *with the facts in hand*, and adds what rules can't see, such as a missing ownership check. Its notes never block the merge.
+2. **A second opinion.** An AI reviewer then reads the risky parts of the diff, _with the facts in hand_, and adds what rules can't see, such as a missing ownership check. Its notes never block the merge.
 
 You get one summary comment, inline notes, and one-click fixes where a safe fix exists.
 
-> **Alpha.** You were invited, so thank you. Expect rough edges, and please tell us what breaks.
+> **Alpha.** Kawal is free, a side project rather than a paid service. Expect rough edges, and please tell us what breaks. Contributors are welcome: open an issue or a pull request. Updates and the sign-up list are at [kawal.live](https://www.kawal.live).
 
 ---
 
@@ -96,15 +96,15 @@ flowchart TD
 
 ### Why it's built this way
 
-| Choice | Why it matters to you |
-|---|---|
-| **A fresh machine for every scan** | Pull request code is untrusted. It runs where it can't reach your secrets or other scans, and the machine is thrown away afterwards. |
-| **Facts decide pass/fail; AI never does** | The merge gate is repeatable: same code, same result. A model's bad day can't block your team, or wave a bug through. |
-| **The AI reads Kawal's facts, not just the diff** | It starts from what the scanners already proved, so it spends its effort on logic problems instead of repeating them. |
-| **The model gets no tools** | It can't browse your repo, run commands or call the network. A malicious PR that tries to talk to the AI ("ignore your instructions...") has nothing to steer. |
-| **Secrets are removed before the AI sees anything** | Secret-like files are never sent or even named to the model. |
-| **Every AI note is checked mechanically** | Notes pointing at lines or files that aren't in the PR are dropped, and notes you dismissed stay dismissed, even if the wording changes. |
-| **You host it** | Your code goes to your own server and your chosen model provider. Nothing goes to us. |
+| Choice                                              | Why it matters to you                                                                                                                                          |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A fresh machine for every scan**                  | Pull request code is untrusted. It runs where it can't reach your secrets or other scans, and the machine is thrown away afterwards.                           |
+| **Facts decide pass/fail; AI never does**           | The merge gate is repeatable: same code, same result. A model's bad day can't block your team, or wave a bug through.                                          |
+| **The AI reads Kawal's facts, not just the diff**   | It starts from what the scanners already proved, so it spends its effort on logic problems instead of repeating them.                                          |
+| **The model gets no tools**                         | It can't browse your repo, run commands or call the network. A malicious PR that tries to talk to the AI ("ignore your instructions...") has nothing to steer. |
+| **Secrets are removed before the AI sees anything** | Secret-like files are never sent or even named to the model.                                                                                                   |
+| **Every AI note is checked mechanically**           | Notes pointing at lines or files that aren't in the PR are dropped, and notes you dismissed stay dismissed, even if the wording changes.                       |
+| **You host it**                                     | Your code goes to your own server and your chosen model provider. Nothing goes to us.                                                                          |
 
 More detail: [docs/SECURITY.md](docs/SECURITY.md).
 
@@ -114,12 +114,12 @@ More detail: [docs/SECURITY.md](docs/SECURITY.md).
 
 We measure Kawal on small apps with planted, known mistakes. We tune on one set (the dev set) and keep separate held-out apps that we never tune on.
 
-| What | Result |
-|---|---|
-| AI recall on held-out apps (share of planted issues found, per run) | **73%** |
-| …found in at least one run | **83%** |
-| AI items shown that were real problems | **89%** (136 of 153) |
-| AI cost per pull request | about **$0.004–0.006** |
+| What                                                                | Result                 |
+| ------------------------------------------------------------------- | ---------------------- |
+| AI recall on held-out apps (share of planted issues found, per run) | **73%**                |
+| …found in at least one run                                          | **83%**                |
+| AI items shown that were real problems                              | **89%** (136 of 153)   |
+| AI cost per pull request                                            | about **$0.004–0.006** |
 
 These are our numbers on our test apps, not a guarantee for your code. The static scanners catch the classic patterns on their own. The AI lane is there to add what they miss.
 
@@ -144,18 +144,20 @@ kawal scan --base main .     # scan what changed since main, print JSON
 
 ### Commands on a pull request
 
-| Comment | What it does |
-|---|---|
-| `/kawal rescan` | Scan the PR again |
-| `/kawal review` | Run the AI review on demand |
-| `/kawal dismiss <id> [reason]` | Mark an AI note as not a problem (it stays hidden afterwards); `/kawal undismiss` reverses it |
-| `/kawal ignore` / `/kawal unignore` | Mark a static finding as a false positive so it never blocks |
+| Comment                             | What it does                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `/kawal rescan`                     | Scan the PR again                                                                             |
+| `/kawal review`                     | Run the AI review on demand                                                                   |
+| `/kawal dismiss <id> [reason]`      | Mark an AI note as not a problem (it stays hidden afterwards); `/kawal undismiss` reverses it |
+| `/kawal ignore` / `/kawal unignore` | Mark a static finding as a false positive so it never blocks                                  |
 
 ---
 
 ## License
 
-Kawal is shared under the **PolyForm Internal Use License 1.0.0**: you may run it inside your own organisation for your own projects. You may not resell it or offer it as a service. See [LICENSE.md](LICENSE.md), [NOTICE](NOTICE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Kawal is **source available** under the **Apache License 2.0 with the Commons Clause**. You may use it, change it and share it for free, including at work. You may not sell it, or sell a product or service (hosting and paid support included) whose value comes mainly from Kawal. It is not open source by the OSI definition. See [LICENSE.md](LICENSE.md), [NOTICE](NOTICE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Contributions you send by pull request are accepted under the same license.
 
 ## Security and feedback
 

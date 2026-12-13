@@ -2,6 +2,8 @@ import { compareNumbers, compareStrings, sha256Hex } from '@kawal/core';
 
 import type { Lane } from './prompt.ts';
 import type { RawItem } from './parse.ts';
+import { matchDismissed } from './similar.ts';
+import type { DismissedItem } from './similar.ts';
 
 /** Where an item came from, as shown to the reader (FR-AI-02). */
 export type Origin = 'llm' | 'static_llm_confirmed';
@@ -52,6 +54,11 @@ export interface CheckInput {
   readonly addedText?: ReadonlyMap<string, ReadonlyMap<number, string>>;
   /** Dismiss keys of items a person dismissed (FR-AI-13): removed before the cap, so others can show. */
   readonly dismissed?: ReadonlySet<string>;
+  /**
+   * FR-AI-19: the dismissed items of this pull request, as an earlier review showed them. A new item
+   * that restates one (same file, nearby line, similar claim) is hidden and counted like a dismissed one.
+   */
+  readonly dismissedItems?: readonly DismissedItem[];
   readonly staticFindings: readonly StaticFinding[];
   /** At most this many items are returned; the rest are counted in `omitted`. Default 15. */
   readonly limit?: number;
@@ -63,6 +70,8 @@ export interface CheckResult {
   readonly omitted: number;
   /** The keys of the items removed because they were dismissed (A6), counted before the cap. */
   readonly dismissedKeys: readonly string[];
+  /** FR-AI-19: how many of `dismissedKeys` were matched by place and claim, not by their own key. */
+  readonly dismissedSimilar: number;
 }
 
 /** Lines within this distance are the same place: two lanes report one item. */
@@ -187,6 +196,8 @@ export function checkItems(input: CheckInput): CheckResult {
   // A6: dismissed items go first, so the cap counts only what a reader can see.
   const dismissed = input.dismissed;
   const dismissedKeys: string[] = [];
+  let dismissedSimilar = 0;
+  const earlier = (input.dismissedItems ?? []).filter((d) => dismissed?.has(d.key) === true);
   const open =
     dismissed === undefined
       ? items
@@ -194,6 +205,12 @@ export function checkItems(input: CheckInput): CheckResult {
           const key = dismissKey(item.file, item.quote);
           if (dismissed.has(key)) {
             dismissedKeys.push(key);
+            return false;
+          }
+          const same = matchDismissed(item, earlier);
+          if (same !== undefined) {
+            dismissedKeys.push(same.key);
+            dismissedSimilar += 1;
             return false;
           }
           return true;
@@ -204,5 +221,6 @@ export function checkItems(input: CheckInput): CheckResult {
     dropped,
     omitted: Math.max(0, open.length - limit),
     dismissedKeys,
+    dismissedSimilar,
   };
 }

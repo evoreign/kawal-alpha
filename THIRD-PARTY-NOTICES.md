@@ -1,6 +1,6 @@
 # Third-party notices
 
-Kawal itself is licensed under the PolyForm Internal Use License 1.0.0 (see `LICENSE.md`). The
+Kawal itself is licensed under the Apache License 2.0 with the Commons Clause (see `LICENSE.md`). The
 third-party software and data below are not covered by that license; each keeps its own terms.
 Sources and licenses were read on 2026-12-12 from the projects' own pages.
 

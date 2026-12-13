@@ -137,3 +137,16 @@ describe('SEC-12: hidden secret lines are named, never shown', () => {
     expect(renderAiSection({ ...none, items: [], redacted: [] })).not.toContain('hidden');
   });
 });
+
+describe('FR-AI-19: hidden because it restates a dismissed item', () => {
+  it('says how many dismissed items are restatements, and never more than the dismissed count', () => {
+    const base = { items: [], omitted: 0, notReviewed: [], diffOnly: [], redacted: [] };
+    const text = renderAiSection({ ...base, dismissed: 2, dismissedSimilar: 1 });
+    expect(text).toContain('2 dismissed');
+    expect(text).toContain('1 of them is hidden because it matches an item dismissed earlier');
+    expect(renderAiSection({ ...base, dismissed: 1, dismissedSimilar: 5 })).toContain(
+      '1 of them is hidden',
+    );
+    expect(renderAiSection({ ...base, dismissed: 2 })).not.toContain('hidden because');
+  });
+});

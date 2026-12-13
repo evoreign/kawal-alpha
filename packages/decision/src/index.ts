@@ -4,6 +4,8 @@
 export { admit, cacheKey, DEFAULT_CAPS, estimateCostUsd } from './budget.ts';
 export type { Admission, Caps, Price, Spent } from './budget.ts';
 export { checkItems, dismissKey } from './checks.ts';
+export { claimSimilarity, matchDismissed, NEAR_LINES, SIMILAR_CLAIM } from './similar.ts';
+export type { DismissedItem } from './similar.ts';
 export type {
   CheckInput,
   CheckResult,

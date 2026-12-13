@@ -467,6 +467,7 @@ Static findings can be ignored; AI items can be **dismissed**, with the same kin
 - **A dismissal covers the repository**, like an ignore, until the quoted code changes or someone runs `/kawal undismiss`. It is kept with who, when and why (`ai_dismissals`), also after it is undone, and is deleted with the repository's other data (FR-APP-13).
 - **Dismissed items are hidden** from the AI section, the **Kawal AI review** check and its annotations, and counted: "2 dismissed". They never change the check's neutral conclusion, which no AI item can.
 - **Who may:** anyone with write access, checked with GitHub when the command arrives. Unlike a blocking static finding, **the pull request's author may dismiss** AI items: they never block, so the rule that keeps an author from clearing their own blocker has nothing to protect. (This is a decision of this feature; ADR-016 has a follow-up note.)
+- **Raised again another way (FR-AI-19).** The model often raises a dismissed concern again with another quote or other words, which would be a new key. On the same pull request, a new item is also hidden and counted when it has the same file, a line within 25 lines of the dismissed item's line, and a claim that shares at least 30% of its meaningful words with the dismissed claim (`matchDismissed` in `packages/decision`, pure code, no model call). The section says how many of the dismissed items are hidden this way; `/kawal undismiss <original id>` brings them back. This does not cross pull requests. The items of each review are now kept per pull request (`ai_item_memory`) even when `KAWAL_AI_MEMORY` is off; that setting only controls what the model is told.
 - **Only items the latest AI review showed** can be dismissed (the keys of that review are kept per pull request), so a guessed ID is refused. A dismissal re-checks the pull request; the model's answers are cached, so this costs no new model call.
 - **Not built yet:** a summary checkbox or a reply-in-thread for AI items (they are check annotations and summary entries, not review comments).
 - **The 15-item limit** counts only items that are not dismissed: dismissed ones are taken out first, so dismissing an item can bring one that was past the limit into view (A6).
@@ -479,29 +480,30 @@ Static findings can be ignored; AI items can be **dismissed**, with the same kin
 
 ## Requirements covered
 
-| ID         | Status  | Tests                                                                                                                                                         |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| FR-APP-01  | Partial | `test/server.test.ts` (signature, dedupe, 202); `packages/state` (durable inbox)                                                                              |
-| FR-APP-03  | Partial | `test/server.test.ts` (queued → in_progress → completed, on_error, incomplete scan), `src/report.test.ts`, `src/summary.test.ts`                              |
-| FR-APP-05  | Partial | `test/server.test.ts` (one analysis per head commit)                                                                                                          |
-| FR-APP-07  | Partial | `packages/github/src/client.test.ts` (truncated summary)                                                                                                      |
-| FR-PR-06   | Partial | `test/server.test.ts` (three pushes: commented once, quiet while open, marked fixed); `src/comments.test.ts`                                                  |
-| FR-PR-07   | Partial | `test/server.test.ts` (one summary, edited in place; recreated if deleted; none on a clean PR)                                                                |
-| FR-PR-09   | Partial | `test/server.test.ts` (commands, refusals, bots, quoting); `src/commands.test.ts`                                                                             |
-| FR-PR-10   | Partial | `test/server.test.ts` (reason, author, audit trail, re-check, comment marked, contributors, re-check of other pull requests); export to do                    |
-| FR-APP-11  | Done    | `test/server.test.ts` (the check's Re-run and Re-run all checks buttons, `/kawal rescan`)                                                                     |
-| FR-APP-12  | Done    | `test/server.test.ts` (read-only users refused, checked at command time); `src/acknowledge.test.ts` (👀 reaction), `src/ai-dismiss.test.ts` (skipped repeats) |
-| FR-APP-04  | Partial | `test/server.test.ts` (open pull requests missed while no webhook arrived are queued once); redelivering failed comment events to do                          |
-| FR-APP-08  | Done    | `apps/cli/test/delta.test.ts` (the base branch's policy)                                                                                                      |
-| FR-APP-09  | Partial | `test/server.test.ts` (fork PR by a first-time contributor waits; approval command later)                                                                     |
-| FR-APP-16  | Done    | `src/outcomes.test.ts`, `packages/state/src/outcomes.test.ts`                                                                                                 |
-| FR-APP-15  | Done    | `src/author-scope.test.ts`, `src/config.test.ts`, `test/server.test.ts` (webhook, sweep, command, Re-run)                                                     |
-| FR-HOST-03 | Partial | `test/server.test.ts` (read-only fetch token, revoked; no secrets reach the scan)                                                                             |
-| FR-RPT-01  | Partial | `src/summary.test.ts` (the summary carries the copy-paste report; checkboxes stop at its marker)                                                              |
-| FR-RPT-04  | Partial | `src/report.test.ts`, `src/summary.test.ts` (the check summary and the comment start with the status line)                                                    |
-| NFR-09     | Partial | `src/pr-timings.test.ts`, `src/scan.test.ts` (one timings line per pull request; the stage line is not a note)                                                |
-| FR-AI-13   | Done    | `src/ai-dismiss.test.ts` (key, commands, write access, unknown ID, author), `src/ai-review.test.ts` (hidden and counted, line shift), `packages/state`        |
-| FR-DEC-11  | Partial | `src/decision-shadow.test.ts`, `src/ai-config.test.ts` (shadow line, cache replay, failure swallowed; off by default)                                         |
-| FR-DEC-13  | Partial | `src/decision-shadow.test.ts` (size recorded with decisions off)                                                                                              |
-| FR-DEC-14  | Partial | `src/decision-shadow.test.ts`, `src/ai-config.test.ts`                                                                                                        |
-| FR-DEC-15  | Done    | `src/ai-review.test.ts`, `src/decision-shadow.test.ts`                                                                                                        |
+| ID         | Status  | Tests                                                                                                                                                           |
+| ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FR-APP-01  | Partial | `test/server.test.ts` (signature, dedupe, 202); `packages/state` (durable inbox)                                                                                |
+| FR-APP-03  | Partial | `test/server.test.ts` (queued → in_progress → completed, on_error, incomplete scan), `src/report.test.ts`, `src/summary.test.ts`                                |
+| FR-APP-05  | Partial | `test/server.test.ts` (one analysis per head commit)                                                                                                            |
+| FR-APP-07  | Partial | `packages/github/src/client.test.ts` (truncated summary)                                                                                                        |
+| FR-PR-06   | Partial | `test/server.test.ts` (three pushes: commented once, quiet while open, marked fixed); `src/comments.test.ts`                                                    |
+| FR-PR-07   | Partial | `test/server.test.ts` (one summary, edited in place; recreated if deleted; none on a clean PR)                                                                  |
+| FR-PR-09   | Partial | `test/server.test.ts` (commands, refusals, bots, quoting); `src/commands.test.ts`                                                                               |
+| FR-PR-10   | Partial | `test/server.test.ts` (reason, author, audit trail, re-check, comment marked, contributors, re-check of other pull requests); export to do                      |
+| FR-APP-11  | Done    | `test/server.test.ts` (the check's Re-run and Re-run all checks buttons, `/kawal rescan`)                                                                       |
+| FR-APP-12  | Done    | `test/server.test.ts` (read-only users refused, checked at command time); `src/acknowledge.test.ts` (👀 reaction), `src/ai-dismiss.test.ts` (skipped repeats)   |
+| FR-APP-04  | Partial | `test/server.test.ts` (open pull requests missed while no webhook arrived are queued once); redelivering failed comment events to do                            |
+| FR-APP-08  | Done    | `apps/cli/test/delta.test.ts` (the base branch's policy)                                                                                                        |
+| FR-APP-09  | Partial | `test/server.test.ts` (fork PR by a first-time contributor waits; approval command later)                                                                       |
+| FR-APP-16  | Done    | `src/outcomes.test.ts`, `packages/state/src/outcomes.test.ts`                                                                                                   |
+| FR-APP-15  | Done    | `src/author-scope.test.ts`, `src/config.test.ts`, `test/server.test.ts` (webhook, sweep, command, Re-run)                                                       |
+| FR-HOST-03 | Partial | `test/server.test.ts` (read-only fetch token, revoked; no secrets reach the scan)                                                                               |
+| FR-RPT-01  | Partial | `src/summary.test.ts` (the summary carries the copy-paste report; checkboxes stop at its marker)                                                                |
+| FR-RPT-04  | Partial | `src/report.test.ts`, `src/summary.test.ts` (the check summary and the comment start with the status line)                                                      |
+| NFR-09     | Partial | `src/pr-timings.test.ts`, `src/scan.test.ts` (one timings line per pull request; the stage line is not a note)                                                  |
+| FR-AI-19   | Done    | `packages/decision/src/similar.test.ts` (matches, near misses, order, undismiss), `src/ai-review.test.ts` (hidden, said, undismissed, not across pull requests) |
+| FR-AI-13   | Done    | `src/ai-dismiss.test.ts` (key, commands, write access, unknown ID, author), `src/ai-review.test.ts` (hidden and counted, line shift), `packages/state`          |
+| FR-DEC-11  | Partial | `src/decision-shadow.test.ts`, `src/ai-config.test.ts` (shadow line, cache replay, failure swallowed; off by default)                                           |
+| FR-DEC-13  | Partial | `src/decision-shadow.test.ts` (size recorded with decisions off)                                                                                                |
+| FR-DEC-14  | Partial | `src/decision-shadow.test.ts`, `src/ai-config.test.ts`                                                                                                          |
+| FR-DEC-15  | Done    | `src/ai-review.test.ts`, `src/decision-shadow.test.ts`                                                                                                          |
